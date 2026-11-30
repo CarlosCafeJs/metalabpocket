@@ -10,14 +10,28 @@ export type GameFlowSessionState = 'waiting' | 'running' | 'paused' | 'completed
 
 const textLine = z.string().trim().min(1).max(500);
 const lines = (max: number) => z.array(textLine).max(max);
+const answerGroups = z.array(z.array(textLine).min(1).max(20)).max(40);
+const variantSchema = z.object({
+  label: z.string().trim().min(2).max(100), difficulty: z.enum(['easy','medium','hard']).default('medium'),
+  narrative: z.string().trim().max(3000).default(''), prompt: z.string().trim().min(5).max(2000),
+  items: lines(40).default([]), options: lines(30).default([]), answers: lines(40).default([]),
+  acceptedAnswers: answerGroups.optional(), hint: z.string().trim().max(1000).default(''),
+  explanation: z.string().trim().max(3000).default('')
+}).strict();
 export const gameFlowGateInputSchema = z.object({
   type: z.enum(GAMEFLOW_GATE_TYPES),
+  difficulty: z.enum(['easy','medium','hard']).default('medium'),
   title: z.string().trim().min(3).max(140),
   narrative: z.string().trim().max(3000).default(''),
   prompt: z.string().trim().min(5).max(2000),
   items: lines(40).default([]),
   options: lines(30).default([]),
   answers: lines(40).default([]),
+  acceptedAnswers: answerGroups.optional(),
+  answerOrder: z.enum(['fixed','free']).default('fixed'),
+  partialCredit: z.boolean().default(false),
+  requireAll: z.boolean().default(true),
+  variants: z.array(variantSchema).max(20).default([]),
   hint: z.string().trim().max(1000).default(''),
   explanation: z.string().trim().max(3000).default(''),
   maxXp: z.number().int().min(0).max(200).default(160)
@@ -36,6 +50,24 @@ export const gameFlowGateInputSchema = z.object({
   if (gate.type === 'deduction' && gate.answers.length === 1 && !gate.options.some(option => normalizeGameFlowAnswer(option) === normalizeGameFlowAnswer(gate.answers[0]))) issue(['answers'], 'A hipótese esperada precisa corresponder a uma opção de suspeito.');
   if (gate.type === 'interview' && gate.answers.some(answer => !gate.options.some(option => normalizeGameFlowAnswer(option) === normalizeGameFlowAnswer(answer)))) issue(['answers'], 'As respostas esperadas do interrogatório devem corresponder às opções.');
   if (gate.type === 'phishing_analysis' && gate.answers.some(answer => !gate.options.some(option => normalizeGameFlowAnswer(option) === normalizeGameFlowAnswer(answer)))) issue(['answers'], 'A resposta da análise deve corresponder às opções.');
+  if (gate.acceptedAnswers && gate.acceptedAnswers.length !== gate.answers.length) issue(['acceptedAnswers'], 'Configure um grupo de equivalências para cada resposta esperada.');
+  for (const [index, group] of (gate.acceptedAnswers || []).entries()) if (!group.some(answer => normalizeGameFlowAnswer(answer) === normalizeGameFlowAnswer(gate.answers[index] || ''))) issue(['acceptedAnswers',index], 'Cada grupo precisa incluir sua resposta canônica.');
+  const variantLabels=new Set<string>();
+  for (const [index, variant] of gate.variants.entries()) {
+    const normalizedLabel=normalizeGameFlowAnswer(variant.label);
+    if(normalizedLabel==='base'||variantLabels.has(normalizedLabel))issue(['variants',index,'label'],'Use nomes de variantes únicos; “Base” é reservado para o desafio original.');
+    variantLabels.add(normalizedLabel);
+    if (variant.acceptedAnswers && variant.acceptedAnswers.length !== variant.answers.length) issue(['variants',index,'acceptedAnswers'], 'Configure um grupo de equivalências para cada resposta da variante.');
+    for(const [groupIndex,group] of (variant.acceptedAnswers||[]).entries())if(!group.some(answer=>normalizeGameFlowAnswer(answer)===normalizeGameFlowAnswer(variant.answers[groupIndex]||'')))issue(['variants',index,'acceptedAnswers',groupIndex],'Cada grupo precisa incluir a resposta canônica da variante.');
+    if(['forensic_crossword','timeline','ai_audit'].includes(gate.type)&&variant.items.length!==variant.answers.length)issue(['variants',index,'answers'],'A variante precisa manter uma resposta para cada item obrigatório.');
+    if(['scene_exploration','cipher'].includes(gate.type)&&(!variant.items.length||!variant.answers.length))issue(['variants',index],'A variante precisa de evidências e resposta esperada.');
+    if(['interview','phishing_analysis','deduction'].includes(gate.type)&&(!variant.items.length||variant.options.length<2||!variant.answers.length))issue(['variants',index],'A variante precisa de evidências, opções e respostas esperadas.');
+    if(['interview','phishing_analysis','deduction'].includes(gate.type)&&variant.answers.some(answer=>!variant.options.some(option=>normalizeGameFlowAnswer(option)===normalizeGameFlowAnswer(answer))))issue(['variants',index,'answers'],'Cada resposta da variante precisa corresponder a uma opção cadastrada.');
+    if(gate.type==='verdict'&&!variant.items.length)issue(['variants',index,'items'],'A variante de veredito precisa incluir critérios de revisão.');
+    if (gate.type === 'verdict' && variant.answers.length) issue(['variants',index,'answers'], 'Vereditos abertos permanecem sujeitos à revisão docente.');
+    if (variant.difficulty !== gate.difficulty) issue(['variants',index,'difficulty'], 'As variantes de um mesmo gate devem ter dificuldade equivalente.');
+    if (gate.type === 'collective_fragments') issue(['variants',index], 'O gate coletivo compartilha a mesma mensagem entre todos os participantes.');
+  }
 });
 
 export const gameFlowCaseInputSchema = z.object({
@@ -48,8 +80,9 @@ export const gameFlowCaseInputSchema = z.object({
   gates: z.array(gameFlowGateInputSchema).min(5).max(10)
 }).strict();
 
-export type GameFlowGateInput = z.infer<typeof gameFlowGateInputSchema>;
-export type GameFlowCaseInput = z.infer<typeof gameFlowCaseInputSchema>;
+export type GameFlowGateInput = z.input<typeof gameFlowGateInputSchema>;
+export type GameFlowGateVariantInput = z.input<typeof variantSchema>;
+export type GameFlowCaseInput = z.input<typeof gameFlowCaseInputSchema>;
 
 export const GAMEFLOW_SAMPLE_CASE: GameFlowCaseInput = {
   title: 'Caso 001 — O Arquivo Desaparecido',
@@ -95,6 +128,44 @@ export function evaluateGameFlowAnswer(type: GameFlowGateType, expected: string[
     return actual.length === target.length && actual.every((value,index) => value === target[index]) ? 'correct' as const : 'incorrect' as const;
   }
   return target.includes(actual[0]) ? 'correct' as const : 'incorrect' as const;
+}
+
+export function evaluateGameFlowAnswerSet(expected: string[], acceptedGroups: string[][] | undefined, submitted: unknown, options: { order?: 'fixed'|'free'; partialCredit?: boolean; requireAll?: boolean } = {}) {
+  const toValues = (value: unknown): string[] => Array.isArray(value) ? value.filter((item): item is string => typeof item === 'string') : typeof value === 'string' ? [value] : [];
+  const actual = toValues(submitted).map(normalizeGameFlowAnswer).filter(Boolean);
+  const groups = expected.map((answer,index) => (acceptedGroups?.[index]?.length ? acceptedGroups[index] : [answer]).map(normalizeGameFlowAnswer));
+  if (!actual.length || !groups.length) return { state: 'incorrect' as const, correctCount: 0, requiredCount: groups.length, completed: false, items:groups.map((_,index)=>({index,status:'incorrect' as const})) };
+  let correctCount = 0;
+  let itemStatuses:Array<{index:number;status:'correct'|'incorrect'|'pending_review'}>;
+  if (options.order === 'free') {
+    const maximum=(groupIndexes:number[],answerIndexes:number[])=>{
+      const assigned=Array(answerIndexes.length).fill(-1) as number[];
+      const match=(groupIndex:number,seen:boolean[]):boolean=>{
+        for(let localIndex=0;localIndex<answerIndexes.length;localIndex++){
+          if(seen[localIndex]||!groups[groupIndex].includes(actual[answerIndexes[localIndex]]))continue;
+          seen[localIndex]=true;
+          if(assigned[localIndex]===-1||match(assigned[localIndex],seen)){assigned[localIndex]=groupIndex;return true;}
+        }
+        return false;
+      };
+      let count=0;for(const groupIndex of groupIndexes)if(match(groupIndex,Array(answerIndexes.length).fill(false)))count++;
+      return count;
+    };
+    const groupIndexes=groups.map((_,index)=>index),answerIndexes=actual.map((_,index)=>index);
+    correctCount=maximum(groupIndexes,answerIndexes);
+    itemStatuses=groups.map((group,index)=>{
+      const others=groupIndexes.filter(candidate=>candidate!==index);
+      const canMiss=maximum(others,answerIndexes)===correctCount;
+      const canMatch=answerIndexes.some(answerIndex=>group.includes(actual[answerIndex])&&1+maximum(others,answerIndexes.filter(candidate=>candidate!==answerIndex))===correctCount);
+      return {index,status:canMiss&&canMatch?'pending_review' as const:canMatch?'correct' as const:'incorrect' as const};
+    });
+  } else {
+    itemStatuses=groups.map((group,index)=>{const correct=group.includes(actual[index]||'');if(correct)correctCount++;return {index,status:correct?'correct' as const:'incorrect' as const};});
+  }
+  const ambiguous=itemStatuses.some(item=>item.status==='pending_review');
+  const complete = correctCount === groups.length && actual.length === groups.length;
+  const state = ambiguous?'ambiguous' as const:complete ? 'correct' as const : correctCount > 0 && options.partialCredit ? 'partial' as const : 'incorrect' as const;
+  return { state, correctCount, requiredCount: groups.length, completed: !ambiguous&&(complete || (correctCount > 0 && options.partialCredit && options.requireAll === false)), items:itemStatuses };
 }
 
 export function nextGameFlowSessionState(current: GameFlowSessionState, action: 'start'|'pause'|'resume'|'end'|'cancel'|'complete') {

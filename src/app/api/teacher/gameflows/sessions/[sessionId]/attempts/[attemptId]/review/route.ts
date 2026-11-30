@@ -11,7 +11,7 @@ export async function POST(request:NextRequest,context:Context){
   const actor=await getTeacherAccountSession(request).catch(()=>null);if(!actor)return NextResponse.json({error:'Sessão docente necessária.'},{status:401,headers:noStore});
   const params=await context.params;if(!z.string().uuid().safeParse(params.sessionId).success||!z.string().uuid().safeParse(params.attemptId).success)return NextResponse.json({error:'Resposta não encontrada.'},{status:404,headers:noStore});
   try{
-    const input=z.object({score:z.number().int().min(0).max(200),note:z.string().trim().max(1000).default('')}).strict().parse(await readJson(request,2048));
+    const input=z.object({score:z.number().int().min(0).max(200),note:z.string().trim().min(5).max(1000)}).strict().parse(await readJson(request,2048));
     const result=await reviewGameFlowVerdict({...input,sessionId:params.sessionId,attemptId:params.attemptId},{id:actor.id,role:actor.role});
     if(result.kind==='not-found')return NextResponse.json({error:'Veredito pendente não encontrado nas suas turmas.'},{status:404,headers:noStore});
     if(result.kind==='invalid-state')return NextResponse.json({error:'A operação não está aberta para revisão.'},{status:409,headers:noStore});
