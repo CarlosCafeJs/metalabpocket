@@ -123,3 +123,12 @@ O pedido posterior autorizou expressamente executar 001–020 no PostgreSQL novo
 - O mecanismo manual `npm run teacher:bootstrap-admin` permanece preparado e não foi executado. Não havia configuração/segredo de administrador inicial disponível para provisionar uma conta; nenhuma senha padrão foi criada.
 - Nenhum deploy, push, alteração em serviço/variável Railway da aplicação, alteração no banco antigo ou importação de dados legados foi realizada.
 - Próximo passo antes de usar o sistema: configurar/provisionar o primeiro administrador por canal seguro, depois homologar os endpoints Web localmente e planejar um deploy separado com `DATABASE_CA` e `DATABASE_SSL_SERVERNAME` no serviço Web. A aplicação publicada não foi validada nem atualizada nesta execução.
+
+### Migration GameFlows 024 aplicada — 30/11/2026
+
+- O alvo atual foi conferido sem exibir credenciais: `centerbeam.proxy.rlwy.net:44438`, database lógico `railway`, PostgreSQL `18.7`, com CA e hostname TLS configurados. O projeto Railway `edu cafeflow`, ambiente `production`, contém o serviço `Postgres-Wims` associado a esse destino.
+- Uma transação somente leitura confirmou o ledger até `023_gameflows_investigations.sql`, duas sessões concluídas, três participantes e 51 tentativas. Não havia sessão ativa; `024_gameflows_variants_and_review.sql` era a única migration pendente.
+- `npm run db:migrate` aplicou a 024 em uma transação. O ledger registra `024_gameflows_variants_and_review.sql` em `2026-11-30T15:44:09.443Z`. Uma verificação somente leitura confirmou as colunas `result_status`/`result_version` e as tabelas de variantes, atribuições, resultados, ajustes, revisões e publicações. As contagens de sessões, participantes e tentativas permaneceram 2, 3 e 51.
+- As duas sessões concluídas foram preservadas com status `awaiting_review` e versão 0; nenhum ranking antigo foi republicado automaticamente. O professor deve revisar e publicar os resultados no painel.
+- A variável `DATABASE_URL` do serviço Railway `metalabpocket` foi comparada sem imprimir seu valor: ela aponta a `postgres-wims.railway.internal:5432`, database `railway`, o mesmo serviço migrado. O deployment de `main` para o commit `c057d9c` aparece como `SUCCESS` às 15:39; após a migration, `GET https://edu.cafeflow.com.br/api/health` respondeu HTTP 200 com `status: ok`.
+- Não foi executada migration contra o banco MetaLab antigo, nem houve alteração de variáveis Railway ou deploy manual. Os hotspots coordenados, quadro de conexões e interrogatório ramificado continuam pendentes na implementação GameFlows.

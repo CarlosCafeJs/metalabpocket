@@ -4,7 +4,7 @@
 
 Esta evolução amplia o GameFlows existente. Mantém as rotas, sessões ao vivo, gates de 5 a 10 etapas, entradas e reconexões, roster congelado, gates coletivos, pausa, retomada e encerramento docente. A implementação usa Next.js App Router, React, TypeScript, PostgreSQL e CSS já presentes no projeto. Não adiciona dependências.
 
-Nenhum deploy, push ou comando de migration foi executado. A migration 024 está preparada, mas ainda precisa ser aplicada depois de confirmar o banco Edu Café Flow correto e conferir o histórico de migrations e sessões existentes. Não foram lidos os valores de `.env` e o banco MetaLab não foi alterado.
+O merge commit `c057d9c` foi enviado a `origin/main` e implantado pelo Railway no serviço `metalabpocket` com status `SUCCESS`. A migration 024 foi aplicada em 30/11/2026 ao PostgreSQL 18.7 do serviço `Postgres-Wims`, após confirmar que a aplicação web usa esse mesmo database e que o ledger continha as migrations 001–023. O health check público respondeu `200 ok` depois da migration. Nenhum valor de `.env` foi exibido e o banco MetaLab antigo não foi alterado.
 
 ## Arquitetura e contratos existentes
 
@@ -43,9 +43,9 @@ As mecânicas atuais não têm schema para hotspots coordenados, quadro visual d
 
 ## Migration 024
 
-`db/migrations/024_gameflows_variants_and_review.sql` é aditiva. Acrescenta variantes e atribuições, estados/versionamento de resultados, snapshots publicados, histórico de ajustes/revisões, constraints e índices. Não apaga tabelas nem aplica mudanças no banco.
+`db/migrations/024_gameflows_variants_and_review.sql` é aditiva. Acrescenta variantes e atribuições, estados/versionamento de resultados, snapshots publicados, histórico de ajustes/revisões, constraints e índices. Não apaga tabelas. Foi aplicada pelo runner transacional depois de confirmar que 001–023 já constavam no ledger; a verificação pós-migration confirmou o ledger 024, as seis tabelas novas e as colunas de status/versão.
 
-Antes de aplicar, identificar o destino Edu Café Flow, ler o histórico de migrations e verificar sessões abertas e finalizadas. A backfill deixa sessões abertas em `in_progress` e sessões concluídas/encerradas em `awaiting_review`. Avaliar o impacto sobre ranking histórico e preparar recuperação conforme o ambiente. Não aplicar ao banco MetaLab.
+No preflight havia 2 sessões concluídas, 3 participantes e 51 tentativas; não havia sessão ativa. A backfill marcou as 2 sessões como `awaiting_review`, versão 0, sem apagar ou recontabilizar dados. O professor precisa revisar e publicar esses resultados para torná-los visíveis no ranking.
 
 ## Testes
 
@@ -55,6 +55,6 @@ Verificações executadas nesta entrega: `npm run typecheck`, `npm test` (41 tes
 
 ## Pendências e limites
 
-- Aplicar e validar a migration 024 em ambiente de teste depois de confirmar a base correta; verificar dados legados e sessões em andamento antes de produção.
 - Homologar a experiência com contas autorizadas, incluindo sala ativa, reconexão, gates coletivos, revisão de veredito, ajuste, publicação e republicação.
 - Os gates atuais já oferecem leitura de evidências, escolhas de interrogatório, investigação de phishing, reconstrução de linha do tempo e colaboração coletiva. Hotspots coordenados, quadro visual de conexões e interrogatório ramificado exigem novos modelos e controles de editor; seguem como evolução pendente, sem protótipos visuais que aparentem validar esses fluxos.
+- Revisar e publicar pelo painel docente os resultados das duas sessões concluídas que a migration colocou em `awaiting_review`.
