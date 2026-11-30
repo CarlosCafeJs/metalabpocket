@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   GAMEFLOW_SAMPLE_CASE, GAMEFLOW_GATE_TYPES, gameFlowCaseInputSchema,
-  gameFlowGateInputSchema, evaluateGameFlowAnswer, normalizeGameFlowAnswer,
+  gameFlowGateInputSchema, evaluateGameFlowAnswer, evaluateGameFlowAnswerSet, normalizeGameFlowAnswer,
   splitCollectiveFragments, nextGameFlowSessionState
 } from '../src/domain/gameflows.ts';
 
@@ -26,6 +26,28 @@ test('answers normalize accents and punctuation, but ordered challenges require 
   assert.equal(evaluateGameFlowAnswer('timeline', ['um', 'dois', 'três'], ['um', 'três', 'dois']), 'incorrect');
   assert.equal(evaluateGameFlowAnswer('ai_audit', ['fato', 'hipótese'], ['fato']), 'incorrect');
   assert.equal(evaluateGameFlowAnswer('verdict', [], 'qualquer texto'), 'pending_review');
+});
+
+test('answer pools accept only configured equivalents and preserve technical distinctions', () => {
+  assert.equal(evaluateGameFlowAnswer('scene_exploration',['LGPD','lei geral de protecao de dados'],'Lei Geral de Proteção de Dados!'),'correct');
+  assert.equal(evaluateGameFlowAnswer('scene_exploration',['dados pessoais'],'dados pessoais sensíveis'),'incorrect');
+  assert.equal(gameFlowGateInputSchema.safeParse({...GAMEFLOW_SAMPLE_CASE.gates[0],answers:['LGPD'],acceptedAnswers:[['LGPD','Lei Geral de Proteção de Dados']]}).success,true);
+  assert.equal(gameFlowGateInputSchema.safeParse({...GAMEFLOW_SAMPLE_CASE.gates[0],answers:['LGPD','Outra'],acceptedAnswers:[['LGPD']]}).success,false);
+});
+
+test('unordered answer matching prevents repeated answers from satisfying multiple required items', () => {
+  const groups=[['chave','senha'],['senha']];
+  assert.deepEqual(evaluateGameFlowAnswerSet(['chave','senha'],groups,['senha','chave'],{order:'free'}),{state:'correct',correctCount:2,requiredCount:2,completed:true,items:[{index:0,status:'correct'},{index:1,status:'correct'}]});
+  assert.deepEqual(evaluateGameFlowAnswerSet(['chave','senha'],groups,['senha'],{order:'free',partialCredit:true,requireAll:true}),{state:'ambiguous',correctCount:1,requiredCount:2,completed:false,items:[{index:0,status:'pending_review'},{index:1,status:'pending_review'}]});
+  assert.deepEqual(evaluateGameFlowAnswerSet(['chave','senha'],[['chave'],['senha']],['senha'],{order:'free',partialCredit:true,requireAll:true}),{state:'partial',correctCount:1,requiredCount:2,completed:false,items:[{index:0,status:'incorrect'},{index:1,status:'correct'}]});
+  assert.deepEqual(evaluateGameFlowAnswerSet(['segredo','segredo'],[['segredo'],['segredo']],['segredo'],{order:'free',partialCredit:true,requireAll:false}),{state:'ambiguous',correctCount:1,requiredCount:2,completed:false,items:[{index:0,status:'pending_review'},{index:1,status:'pending_review'}]});
+});
+
+test('gate variants validate equivalent difficulty and retain independent answer pools',()=>{
+  const gate=GAMEFLOW_SAMPLE_CASE.gates[0];
+  const variant={label:'Arquivo B',difficulty:'medium',narrative:'Outro contexto investigativo.',prompt:'Qual legislação protege o tratamento descrito?',items:['Registro de consentimento.'],options:[],answers:['LGPD'],acceptedAnswers:[['LGPD','Lei Geral de Proteção de Dados']],hint:'Observe o aviso.',explanation:'A LGPD disciplina esse tratamento.'};
+  assert.equal(gameFlowGateInputSchema.safeParse({...gate,variants:[variant]}).success,true);
+  assert.equal(gameFlowGateInputSchema.safeParse({...gate,variants:[{...variant,difficulty:'hard'}]}).success,false);
 });
 
 test('collective fragment assignment distributes every unit and gives every participant material', () => {

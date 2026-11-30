@@ -1,6 +1,6 @@
 import 'server-only';
-import { createHash, randomUUID } from 'node:crypto';
-import { evaluateGameFlowAnswer, nextGameFlowSessionState, splitCollectiveFragments, type GameFlowGateType } from '@/domain/gameflows';
+import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { evaluateGameFlowAnswer, evaluateGameFlowAnswerSet, nextGameFlowSessionState, splitCollectiveFragments, type GameFlowGateType } from '@/domain/gameflows';
 import { getPool, transaction } from '@/server/db';
 import type { PoolClient } from 'pg';
 import type { GameFlowsActor } from '@/server/gameflows-cases';
@@ -42,14 +42,15 @@ export async function listStudentGameFlowOptions(studentId:string) {
 export async function listStudentGameFlowHistory(studentId:string){
   const result=await getPool().query(`
     SELECT session.id AS "sessionId",session.case_id AS "caseId",session.class_id AS "classId",
-      session.state,game.title AS "caseTitle",classroom.name AS "className",
+      session.state,session.result_status AS "resultStatus",game.title AS "caseTitle",classroom.name AS "className",
       session.started_at AS "startedAt",session.ended_at AS "endedAt",
-      COALESCE((SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=session.id AND xp.student_id=participant.student_id),0) AS "totalXp",
+      result.approved_xp AS "totalXp",
       (SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=session.id AND progress.student_id=participant.student_id AND progress.state='completed') AS "completedGates",
       (SELECT COUNT(*)::int FROM gameflows_gates gate WHERE gate.case_id=session.case_id) AS "gateCount"
     FROM gameflows_sessions session JOIN gameflows_participants participant ON participant.session_id=session.id
+    JOIN gameflows_session_results result ON result.session_id=session.id AND result.student_id=participant.student_id
     JOIN gameflows_cases game ON game.id=session.case_id JOIN metalab_classes classroom ON classroom.id=session.class_id
-    WHERE participant.student_id=$1 AND session.state IN ('completed','ended','cancelled')
+    WHERE participant.student_id=$1 AND session.result_status IN ('published','revision_pending') AND session.state IN ('completed','ended')
     ORDER BY COALESCE(session.ended_at,session.updated_at) DESC LIMIT 100
   `,[studentId]);
   return result.rows;
@@ -58,12 +59,13 @@ export async function listStudentGameFlowHistory(studentId:string){
 export async function getStudentGameFlowClassRanking(classId:string,studentId:string){
   const result=await getPool().query(`
     SELECT participant.student_id AS "studentId",student.full_name AS "fullName",
-      SUM(COALESCE((SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=session.id AND xp.student_id=participant.student_id),0))::int AS "totalXp",
-      SUM((SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=session.id AND progress.student_id=participant.student_id AND progress.state='completed'))::int AS "completedGates",
+      SUM(result.approved_xp)::int AS "totalXp",
+      SUM(result.completed_gates)::int AS "completedGates",
       COUNT(DISTINCT session.id)::int AS "operations"
     FROM gameflows_sessions session JOIN gameflows_participants participant ON participant.session_id=session.id
+    JOIN gameflows_session_results result ON result.session_id=session.id AND result.student_id=participant.student_id
     JOIN metalab_students student ON student.id=participant.student_id
-    WHERE session.class_id=$1 AND EXISTS(SELECT 1 FROM metalab_student_class_assignments authorized WHERE authorized.class_id=$1 AND authorized.student_id=$2)
+    WHERE session.class_id=$1 AND session.result_status IN ('published','revision_pending') AND EXISTS(SELECT 1 FROM metalab_student_class_assignments authorized WHERE authorized.class_id=$1 AND authorized.student_id=$2)
     GROUP BY participant.student_id,student.full_name
     ORDER BY "totalXp" DESC,"completedGates" DESC,student.full_name ASC LIMIT 200
   `,[classId,studentId]);
@@ -95,7 +97,7 @@ export async function createGameFlowSession(input:{caseId:string;classId:string;
     `,[input.caseId,input.classId,actorScope(actor)]);
     if(!allowed.rowCount)return noOp('not-found');
     const id=randomUUID();
-    await client.query(`INSERT INTO gameflows_sessions(id,case_id,class_id,teacher_id,director_message) VALUES($1,$2,$3,$4,$5)`,[
+    await client.query(`INSERT INTO gameflows_sessions(id,case_id,class_id,teacher_id,director_message,result_status) VALUES($1,$2,$3,$4,$5,'in_progress')`,[
       id,input.caseId,input.classId,actor.id,input.teacherMessage?.trim()||'Aguardando o diretor da investigação iniciar a operação.'
     ]);
     await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'session_created',$3::jsonb)`,[id,actor.id,JSON.stringify({caseId:input.caseId,classId:input.classId})]);
@@ -136,6 +138,13 @@ export async function startGameFlowSession(sessionId:string,actor:GameFlowsActor
     if(!roster.rowCount)return noOp('empty-roster');
     const gates=await client.query<{id:string;position:number;gate_type:GameFlowGateType;private_payload:{answers?:string[]}}>(`SELECT id,position,gate_type,private_payload FROM gameflows_gates WHERE case_id=$1 ORDER BY position`,[session.case_id]);
     if(gates.rows.length<5||gates.rows.length>10||gates.rows.some((gate,index)=>gate.position!==index+1))return noOp('invalid-case');
+    for(const gate of gates.rows)await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload)
+      SELECT $1,gate.id,'Base','medium',jsonb_build_object('items',gate.public_payload->'items','options',gate.public_payload->'options','narrative',gate.narrative,'prompt',gate.prompt),gate.private_payload FROM gameflows_gates gate
+      WHERE gate.id=$2 AND NOT EXISTS(SELECT 1 FROM gameflows_gate_variants variant WHERE variant.gate_id=gate.id)`,[randomUUID(),gate.id]);
+    const variantRows=await client.query<{id:string;gate_id:string;difficulty:string}>(`SELECT variant.id,variant.gate_id,variant.difficulty FROM gameflows_gate_variants variant JOIN gameflows_gates gate ON gate.id=variant.gate_id WHERE gate.case_id=$1 ORDER BY variant.gate_id,variant.label`,[session.case_id]);
+    const variantsByGate=new Map<string,typeof variantRows.rows>();
+    for(const variant of variantRows.rows)variantsByGate.set(variant.gate_id,[...(variantsByGate.get(variant.gate_id)||[]),variant]);
+    if([...variantsByGate.values()].some(variants=>new Set(variants.map(variant=>variant.difficulty)).size>1))return noOp('invalid-case');
     for(const gate of gates.rows.filter(item=>item.gate_type==='collective_fragments')){
       const answer=Array.isArray(gate.private_payload.answers)?gate.private_payload.answers[0]:'';
       try{splitCollectiveFragments(typeof answer==='string'?answer:'',roster.rowCount||0);}catch{return noOp('invalid-case');}
@@ -152,6 +161,12 @@ export async function startGameFlowSession(sessionId:string,actor:GameFlowsActor
           await client.query('INSERT INTO gameflows_fragments(session_id,student_id,gate_id,fragments) VALUES($1,$2,$3,$4::jsonb)',[sessionId,participant.student_id,gate.id,JSON.stringify(pieces[index])]);
         }
       }
+      const availableVariants=variantsByGate.get(gate.id)||[];
+      if(!availableVariants.length)return noOp('invalid-case');
+      for(const participant of roster.rows){
+        const selectedVariant=availableVariants[randomInt(availableVariants.length)];
+        await client.query(`INSERT INTO gameflows_variant_assignments(session_id,student_id,gate_id,variant_id) VALUES($1,$2,$3,$4) ON CONFLICT(session_id,student_id,gate_id) DO NOTHING`,[sessionId,participant.student_id,gate.id,selectedVariant.id]);
+      }
     }
     await client.query(`UPDATE gameflows_sessions SET state='running',roster_frozen_at=NOW(),started_at=NOW(),updated_at=NOW() WHERE id=$1`,[sessionId]);
     await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'session_started',$3::jsonb)`,[sessionId,actor.id,JSON.stringify({participantCount:roster.rowCount,gateCount:gates.rows.length})]);
@@ -162,7 +177,7 @@ export async function startGameFlowSession(sessionId:string,actor:GameFlowsActor
 export async function getStudentGameFlowSession(sessionId:string,studentId:string) {
   await getPool().query(`UPDATE gameflows_participants SET last_seen_at=NOW(),connection_state='online' WHERE session_id=$1 AND student_id=$2`,[sessionId,studentId]);
   const selected=await getPool().query<any>(`
-    SELECT session.id AS "sessionId",session.state AS "sessionState",session.director_message AS "directorMessage",
+    SELECT session.id AS "sessionId",session.state AS "sessionState",session.result_status AS "resultStatus",session.director_message AS "directorMessage",
       session.started_at AS "startedAt",game.id AS "caseId",game.title AS "caseTitle",game.description,
       game.opening_story AS "openingStory",game.investigation_objective AS objective,game.weekly_content AS "weeklyContent",game.closing_message AS "closingMessage",
       classroom.name AS "className",(SELECT COUNT(*)::int FROM gameflows_participants all_participants WHERE all_participants.session_id=session.id) AS "participantCount"
@@ -173,11 +188,11 @@ export async function getStudentGameFlowSession(sessionId:string,studentId:strin
   `,[sessionId,studentId]);
   const header=selected.rows[0]; if(!header)return null;
   const [gates,evidence,achievements]=await Promise.all([
-    getPool().query<any>(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,gate.narrative,gate.prompt,gate.public_payload AS "publicPayload",gate.explanation,gate_progress.state,gate_progress.hint_revealed_at AS "hintRevealedAt",gate.hint_text AS hint,gate_progress.points_awarded AS "pointsAwarded",gate_progress.completed_at AS "completedAt" FROM gameflows_gate_progress gate_progress JOIN gameflows_gates gate ON gate.id=gate_progress.gate_id WHERE gate_progress.session_id=$1 AND gate_progress.student_id=$2 ORDER BY gate.position`,[sessionId,studentId]),
+    getPool().query<any>(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,COALESCE(variant.public_payload->>'narrative',gate.narrative) AS narrative,COALESCE(variant.public_payload->>'prompt',gate.prompt) AS prompt,COALESCE(variant.public_payload,gate.public_payload) AS "publicPayload",variant.label AS "variantLabel",COALESCE(variant.private_payload->>'explanation',gate.explanation) AS explanation,gate_progress.state,gate_progress.hint_revealed_at AS "hintRevealedAt",COALESCE(variant.private_payload->>'hint',gate.hint_text) AS hint,gate_progress.completed_at AS "completedAt" FROM gameflows_gate_progress gate_progress JOIN gameflows_gates gate ON gate.id=gate_progress.gate_id LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=gate_progress.session_id AND assignment.student_id=gate_progress.student_id AND assignment.gate_id=gate.id LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE gate_progress.session_id=$1 AND gate_progress.student_id=$2 ORDER BY gate.position`,[sessionId,studentId]),
     getPool().query<any>(`SELECT evidence.id,evidence.title,evidence.body,evidence.reveal_after_position AS "revealAfterPosition",evidence_unlock.unlocked_at AS "unlockedAt" FROM gameflows_student_evidence evidence_unlock JOIN gameflows_evidence evidence ON evidence.id=evidence_unlock.evidence_id WHERE evidence_unlock.session_id=$1 AND evidence_unlock.student_id=$2 ORDER BY evidence_unlock.unlocked_at`,[sessionId,studentId]),
     getPool().query(`SELECT achievement_key AS key,title,awarded_at AS "awardedAt" FROM gameflows_achievements WHERE session_id=$1 AND student_id=$2 ORDER BY awarded_at`,[sessionId,studentId])
   ]);
-  const totalXp=await getPool().query<{total:string|number}>(`SELECT COALESCE(SUM(xp),0)::int AS total FROM gameflows_xp_events WHERE session_id=$1 AND student_id=$2`,[sessionId,studentId]);
+  const publishedResult=['published','revision_pending'].includes(header.resultStatus)?await getPool().query<{approved_xp:number}>(`SELECT approved_xp FROM gameflows_session_results WHERE session_id=$1 AND student_id=$2`,[sessionId,studentId]):null;
   const availableGates=gates.rows.map((gate:any)=>{
     const visible=gate.state!=='locked';
     const {items,options}=gate.publicPayload||{};
@@ -195,23 +210,24 @@ export async function getStudentGameFlowSession(sessionId:string,studentId:strin
     const contributed=await getPool().query('SELECT 1 FROM gameflows_collective_contributions WHERE session_id=$1 AND student_id=$2 AND gate_id=$3',[sessionId,studentId,current.id]);
     collective={fragments:own.rows[0]?.fragments||[],contributed:Boolean(contributed.rowCount),contributedCount:Number(count.rows[0]?.contributed||0),participantCount:Number(count.rows[0]?.total||0)};
   }
-  return {...header,gates:availableGates,currentGateId:current?.id||null,collective,evidence:evidence.rows,achievements:achievements.rows,totalXp:Number(totalXp.rows[0]?.total||0)};
+  return {...header,gates:availableGates,currentGateId:current?.id||null,collective,evidence:evidence.rows,achievements:achievements.rows,...(publishedResult?.rows[0]?{totalXp:Number(publishedResult.rows[0].approved_xp)}:{})};
 }
 
 export async function getTeacherGameFlowSession(sessionId:string,actor:GameFlowsActor) {
   const sessionResult=await getPool().query<any>(`
-    SELECT session.id,session.case_id AS "caseId",session.class_id AS "classId",session.teacher_id AS "teacherId",session.state,
+    SELECT session.id,session.case_id AS "caseId",session.class_id AS "classId",session.teacher_id AS "teacherId",session.state,session.result_status AS "resultStatus",session.result_version AS "resultVersion",
       session.director_message AS "directorMessage",session.started_at AS "startedAt",session.created_at AS "createdAt",
       game.title AS "caseTitle",classroom.name AS "className"
     FROM gameflows_sessions session JOIN gameflows_cases game ON game.id=session.case_id JOIN metalab_classes classroom ON classroom.id=session.class_id
     WHERE session.id=$1 AND ($2::uuid IS NULL OR session.teacher_id=$2 OR classroom.responsible_teacher_id=$2)
   `,[sessionId,actorScope(actor)]);
   const session=sessionResult.rows[0];if(!session)return null;
-  const [participants,events,gates,pendingVerdicts]=await Promise.all([
+  const [participants,events,gates,pendingVerdicts,attempts,variants,adjustments,publicationVersions]=await Promise.all([
     getPool().query<any>(`
       SELECT participant.student_id AS "studentId",student.full_name AS "fullName",participant.ready_at AS "readyAt",
         participant.last_seen_at AS "lastSeenAt",participant.connection_state='online' AND participant.last_seen_at>NOW()-INTERVAL '25 seconds' AS connected,
         COALESCE((SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=participant.session_id AND xp.student_id=participant.student_id),0) AS "totalXp",
+        COALESCE((SELECT adjustment.new_xp FROM gameflows_result_adjustments adjustment WHERE adjustment.session_id=participant.session_id AND adjustment.student_id=participant.student_id ORDER BY adjustment.created_at DESC,adjustment.id DESC LIMIT 1),(SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=participant.session_id AND xp.student_id=participant.student_id),0)::int AS "approvedXp",
         (SELECT gate.position FROM gameflows_gate_progress progress JOIN gameflows_gates gate ON gate.id=progress.gate_id WHERE progress.session_id=participant.session_id AND progress.student_id=participant.student_id AND progress.state IN ('available','in_progress','pending_review') ORDER BY gate.position LIMIT 1) AS "currentGatePosition",
         (SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=participant.session_id AND progress.student_id=participant.student_id AND progress.state='completed') AS "completedGates",
         (SELECT COUNT(*)::int FROM gameflows_collective_contributions contribution JOIN gameflows_gates gate ON gate.id=contribution.gate_id WHERE contribution.session_id=participant.session_id AND contribution.student_id=participant.student_id) AS "collectiveContributions"
@@ -220,9 +236,13 @@ export async function getTeacherGameFlowSession(sessionId:string,actor:GameFlows
     `,[sessionId]),
     getPool().query(`SELECT id,event_type AS type,details,created_at AS "createdAt",actor_teacher_id AS "teacherId",actor_student_id AS "studentId" FROM gameflows_session_events WHERE session_id=$1 ORDER BY created_at DESC LIMIT 100`,[sessionId]),
     getPool().query(`SELECT id,position,gate_type AS type,title,hint_text AS hint FROM gameflows_gates WHERE case_id=$1 ORDER BY position`,[session.caseId]),
-    getPool().query<any>(`SELECT attempt.id,attempt.student_id AS "studentId",student.full_name AS "studentName",attempt.gate_id AS "gateId",gate.title AS "gateTitle",attempt.answer,gate.max_xp AS "maximumXp",attempt.created_at AS "submittedAt" FROM gameflows_attempts attempt JOIN gameflows_gates gate ON gate.id=attempt.gate_id JOIN metalab_students student ON student.id=attempt.student_id WHERE attempt.session_id=$1 AND attempt.result_state='pending_review' ORDER BY attempt.created_at`,[sessionId])
+    getPool().query<any>(`SELECT attempt.id,attempt.student_id AS "studentId",student.full_name AS "studentName",attempt.gate_id AS "gateId",gate.title AS "gateTitle",attempt.answer,gate.max_xp AS "maximumXp",attempt.created_at AS "submittedAt" FROM gameflows_attempts attempt JOIN gameflows_gates gate ON gate.id=attempt.gate_id JOIN metalab_students student ON student.id=attempt.student_id WHERE attempt.session_id=$1 AND attempt.result_state IN ('pending_review','ambiguous') ORDER BY attempt.created_at`,[sessionId])
+    ,getPool().query<any>(`SELECT attempt.id,attempt.student_id AS "studentId",student.full_name AS "studentName",attempt.gate_id AS "gateId",gate.position,gate.title AS "gateTitle",attempt.answer,attempt.result_state AS "resultState",attempt.awarded_xp AS "awardedXp",attempt.evaluation_details AS "evaluationDetails",attempt.review_note AS "reviewNote",attempt.created_at AS "submittedAt" FROM gameflows_attempts attempt JOIN gameflows_gates gate ON gate.id=attempt.gate_id JOIN metalab_students student ON student.id=attempt.student_id WHERE attempt.session_id=$1 ORDER BY attempt.created_at DESC`,[sessionId]),
+    getPool().query<any>(`SELECT assignment.student_id AS "studentId",gate.position,gate.title AS "gateTitle",variant.label,variant.difficulty FROM gameflows_variant_assignments assignment JOIN gameflows_gates gate ON gate.id=assignment.gate_id JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE assignment.session_id=$1 ORDER BY assignment.student_id,gate.position`,[sessionId]),
+    getPool().query<any>(`SELECT adjustment.id,adjustment.student_id AS "studentId",student.full_name AS "studentName",adjustment.previous_xp AS "previousXp",adjustment.new_xp AS "newXp",adjustment.reason,adjustment.actor_teacher_id AS "actorTeacherId",adjustment.created_at AS "createdAt" FROM gameflows_result_adjustments adjustment JOIN metalab_students student ON student.id=adjustment.student_id WHERE adjustment.session_id=$1 ORDER BY adjustment.created_at DESC,adjustment.id DESC`,[sessionId]),
+    getPool().query<any>(`SELECT version,reason,published_by AS "publishedBy",published_at AS "publishedAt",results FROM gameflows_result_publications WHERE session_id=$1 ORDER BY version DESC`,[sessionId])
   ]);
-  return {...session,participants:participants.rows,events:events.rows,gates:gates.rows,pendingVerdicts:pendingVerdicts.rows};
+  return {...session,participants:participants.rows,events:events.rows,gates:gates.rows,pendingVerdicts:pendingVerdicts.rows,attempts:attempts.rows,variants:variants.rows,adjustments:adjustments.rows,publicationVersions:publicationVersions.rows};
 }
 
 async function completeSessionIfRosterFinished(client:PoolClient,sessionId:string,actorTeacherId:string) {
@@ -236,7 +256,7 @@ async function completeSessionIfRosterFinished(client:PoolClient,sessionId:strin
     WHERE participant.session_id=$1
   `,[sessionId,finalGate.rows[0].id]);
   if(Number(completed.rows[0]?.total||0)>0&&Number(completed.rows[0]?.total)===Number(completed.rows[0]?.finished)){
-    await client.query(`UPDATE gameflows_sessions SET state='completed',ended_at=NOW(),updated_at=NOW() WHERE id=$1 AND state='running'`,[sessionId]);
+    await client.query(`UPDATE gameflows_sessions SET state='completed',result_status='awaiting_review',ended_at=NOW(),updated_at=NOW() WHERE id=$1 AND state='running'`,[sessionId]);
     await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'session_completed',$3::jsonb)`,[sessionId,actorTeacherId,JSON.stringify({finalGateId:finalGate.rows[0].id})]);
     return true;
   }
@@ -286,15 +306,17 @@ export async function submitGameFlowAttempt(input:{sessionId:string;gateId:strin
     if(duplicate.rows[0])return {kind:'duplicate' as const,attempt:duplicate.rows[0]};
     if(session.state!=='running')return noOp(session.state==='paused'?'paused':'not-running');
     const selected=await client.query<any>(`
-      SELECT gate.*,progress.state AS progress_state,progress.hint_revealed_at
+      SELECT gate.*,progress.state AS progress_state,progress.hint_revealed_at,variant.private_payload AS assigned_private_payload
       FROM gameflows_gates gate JOIN gameflows_gate_progress progress ON progress.gate_id=gate.id AND progress.session_id=$1 AND progress.student_id=$2
+      LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=progress.session_id AND assignment.student_id=progress.student_id AND assignment.gate_id=gate.id
+      LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id
       WHERE gate.id=$3 AND gate.case_id=$4 FOR UPDATE OF progress
     `,[input.sessionId,studentId,input.gateId,session.case_id]);
     const gate=selected.rows[0];if(!gate)return noOp('gate-not-found');
     if(!['available','in_progress'].includes(gate.progress_state))return noOp('gate-locked');
     const recent=await client.query<{count:number|string}>(`SELECT COUNT(*)::int AS count FROM gameflows_attempts WHERE session_id=$1 AND student_id=$2 AND gate_id=$3 AND created_at>NOW()-INTERVAL '1 minute'`,[input.sessionId,studentId,input.gateId]);
     if(Number(recent.rows[0]?.count||0)>=15)return noOp('rate-limited');
-    const type=gate.gate_type as GameFlowGateType,expected=Array.isArray(gate.private_payload?.answers)?gate.private_payload.answers:[];
+    const type=gate.gate_type as GameFlowGateType,answerConfig=gate.assigned_private_payload||gate.private_payload||{},expected=Array.isArray(answerConfig.answers)?answerConfig.answers:[];
     const mode=input.mode||'answer';
     const attemptId=randomUUID();
     if(type==='collective_fragments'){
@@ -335,14 +357,21 @@ export async function submitGameFlowAttempt(input:{sessionId:string;gateId:strin
     }
     if(mode!=='answer')return noOp('invalid-mode');
     const verdict=type==='verdict';
-    const evaluation=verdict?'pending_review':evaluateGameFlowAnswer(type,expected,input.answer);
-    const xp=evaluation==='correct'?Math.min(Number(gate.max_xp),100+(!gate.hint_revealed_at?20:0)):0;
-    await client.query(`INSERT INTO gameflows_attempts(id,session_id,student_id,gate_id,idempotency_key,answer,result_state,awarded_xp) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8)`,[attemptId,input.sessionId,studentId,input.gateId,input.idempotencyKey,JSON.stringify(input.answer),evaluation,xp]);
+    const multiple=['forensic_crossword','timeline','ai_audit'].includes(type);
+    const assessment=multiple?evaluateGameFlowAnswerSet(expected,answerConfig.acceptedAnswers,input.answer,{order:answerConfig.answerOrder,partialCredit:Boolean(answerConfig.partialCredit),requireAll:answerConfig.requireAll!==false}):null;
+    const accepted=Array.isArray(answerConfig.acceptedAnswers?.[0])?answerConfig.acceptedAnswers[0]:expected;
+    const evaluation=verdict?'pending_review':assessment?.state||evaluateGameFlowAnswer(type,accepted,input.answer);
+    const complete=evaluation==='correct'||Boolean(assessment?.completed);
+    const fullXp=Math.min(Number(gate.max_xp),100+(!gate.hint_revealed_at?20:0));
+    const xp=verdict?0:evaluation==='correct'?fullXp:evaluation==='partial'?Math.floor(fullXp*(assessment?.correctCount||0)/Math.max(assessment?.requiredCount||1,1)):0;
+    const evaluationDetails={correctCount:assessment?.correctCount??(evaluation==='correct'?1:0),requiredCount:assessment?.requiredCount??1,items:assessment?.items??[{index:0,status:verdict?'pending_review':evaluation==='correct'?'correct':'incorrect'}]};
+    await client.query(`INSERT INTO gameflows_attempts(id,session_id,student_id,gate_id,idempotency_key,answer,result_state,awarded_xp,evaluation_details) VALUES($1,$2,$3,$4,$5,$6::jsonb,$7,$8,$9::jsonb)`,[attemptId,input.sessionId,studentId,input.gateId,input.idempotencyKey,JSON.stringify(input.answer),evaluation,xp,JSON.stringify(evaluationDetails)]);
     await client.query(`INSERT INTO gameflows_session_events(session_id,actor_student_id,event_type,details) VALUES($1,$2,'gate_attempt',$3::jsonb)`,[input.sessionId,studentId,JSON.stringify({gateId:input.gateId,result:evaluation})]);
-    if(evaluation==='correct'){
-      if(xp>0)await client.query(`INSERT INTO gameflows_xp_events(session_id,student_id,gate_id,source_key,event_type,xp,details) VALUES($1,$2,$3,$4,'gate_correct',$5,$6::jsonb) ON CONFLICT DO NOTHING`,[input.sessionId,studentId,input.gateId,String(input.gateId),Math.min(100,xp),JSON.stringify({gateType:type})]);
-      if(xp>100)await client.query(`INSERT INTO gameflows_xp_events(session_id,student_id,gate_id,source_key,event_type,xp,details) VALUES($1,$2,$3,$4,'no_hint',$5,'{}'::jsonb) ON CONFLICT DO NOTHING`,[input.sessionId,studentId,input.gateId,String(input.gateId),xp-100]);
-      await client.query(`UPDATE gameflows_gate_progress SET state='completed',completed_at=NOW(),points_awarded=$4,updated_at=NOW() WHERE session_id=$1 AND student_id=$2 AND gate_id=$3`,[input.sessionId,studentId,input.gateId,xp]);
+    if(evaluation==='correct'||evaluation==='partial'){
+      if(xp>0)await client.query(`INSERT INTO gameflows_xp_events(session_id,student_id,gate_id,source_key,event_type,xp,details) VALUES($1,$2,$3,$4,'gate_correct',$5,$6::jsonb)
+        ON CONFLICT(session_id,student_id,source_key,event_type) DO UPDATE SET xp=GREATEST(gameflows_xp_events.xp,EXCLUDED.xp),details=EXCLUDED.details`,[input.sessionId,studentId,input.gateId,String(input.gateId),xp,JSON.stringify({gateType:type,partial:evaluation==='partial'})]);
+      await client.query(`UPDATE gameflows_gate_progress SET state=CASE WHEN $5 THEN 'completed' ELSE 'in_progress' END,completed_at=CASE WHEN $5 THEN COALESCE(completed_at,NOW()) ELSE completed_at END,points_awarded=GREATEST(points_awarded,$4),updated_at=NOW() WHERE session_id=$1 AND student_id=$2 AND gate_id=$3`,[input.sessionId,studentId,input.gateId,xp,complete]);
+      if(!complete)return {kind:'partial' as const,correctCount:assessment?.correctCount||0,requiredCount:assessment?.requiredCount||0};
       await unlockGateEvidence(client,input.sessionId,studentId,input.gateId);
       await unlockNextGate(client,input.sessionId,studentId,input.gateId);
       await client.query(`INSERT INTO gameflows_session_events(session_id,actor_student_id,event_type,details) VALUES($1,$2,'gate_completed',$3::jsonb)`,[input.sessionId,studentId,JSON.stringify({gateId:input.gateId})]);
@@ -352,11 +381,15 @@ export async function submitGameFlowAttempt(input:{sessionId:string;gateId:strin
       if(type==='phishing_analysis')await client.query(`INSERT INTO gameflows_achievements(session_id,student_id,achievement_key,title) VALUES($1,$2,'especialista_em_seguranca','Especialista em Segurança') ON CONFLICT DO NOTHING`,[input.sessionId,studentId]);
       if(type==='deduction')await client.query(`INSERT INTO gameflows_achievements(session_id,student_id,achievement_key,title) VALUES($1,$2,'investigador_logico','Investigador Lógico') ON CONFLICT DO NOTHING`,[input.sessionId,studentId]);
       await completeSessionIfRosterFinished(client,input.sessionId,session.teacher_id);
-      return {kind:'correct' as const,xpAwarded:xp,explanation:gate.explanation};
+      return {kind:'correct' as const,xpAwarded:xp,explanation:answerConfig.explanation||gate.explanation};
     }
     if(verdict){
       await client.query(`UPDATE gameflows_gate_progress SET state='pending_review',updated_at=NOW() WHERE session_id=$1 AND student_id=$2 AND gate_id=$3`,[input.sessionId,studentId,input.gateId]);
       return {kind:'pending-review' as const,xpAwarded:0};
+    }
+    if(evaluation==='ambiguous'){
+      await client.query(`UPDATE gameflows_gate_progress SET state='pending_review',updated_at=NOW() WHERE session_id=$1 AND student_id=$2 AND gate_id=$3`,[input.sessionId,studentId,input.gateId]);
+      return {kind:'ambiguous' as const,correctCount:assessment?.correctCount||0,requiredCount:assessment?.requiredCount||0};
     }
     await client.query(`UPDATE gameflows_gate_progress SET state='in_progress',updated_at=NOW() WHERE session_id=$1 AND student_id=$2 AND gate_id=$3`,[input.sessionId,studentId,input.gateId]);
     return {kind:'incorrect' as const,xpAwarded:0,explanation:null};
@@ -374,7 +407,7 @@ export async function operateGameFlowSession(sessionId:string,actor:GameFlowsAct
     if(action==='pause'||action==='resume'||action==='end'||action==='cancel'){
       if(!next)return noOp('invalid-state');
       const event=action==='pause'?'session_paused':action==='resume'?'session_resumed':action==='cancel'?'session_cancelled':'session_ended';
-      await client.query(`UPDATE gameflows_sessions SET state=$2,paused_at=CASE WHEN $2='paused' THEN NOW() ELSE NULL END,ended_at=CASE WHEN $2 IN ('ended','cancelled') THEN NOW() ELSE ended_at END,ended_by=CASE WHEN $2 IN ('ended','cancelled') THEN $3 ELSE ended_by END,end_reason=CASE WHEN $2 IN ('ended','cancelled') THEN $4 ELSE end_reason END,updated_at=NOW() WHERE id=$1`,[sessionId,next,actor.id,data.endReason?.trim().slice(0,1000)||(action==='cancel'?'Cancelada pelo professor.':'Encerrado pelo professor.')]);
+      await client.query(`UPDATE gameflows_sessions SET state=$2,result_status=CASE WHEN $2='ended' THEN 'awaiting_review' ELSE result_status END,paused_at=CASE WHEN $2='paused' THEN NOW() ELSE NULL END,ended_at=CASE WHEN $2 IN ('ended','cancelled') THEN NOW() ELSE ended_at END,ended_by=CASE WHEN $2 IN ('ended','cancelled') THEN $3 ELSE ended_by END,end_reason=CASE WHEN $2 IN ('ended','cancelled') THEN $4 ELSE end_reason END,updated_at=NOW() WHERE id=$1`,[sessionId,next,actor.id,data.endReason?.trim().slice(0,1000)||(action==='cancel'?'Cancelada pelo professor.':'Encerrado pelo professor.')]);
       await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,$3,$4::jsonb)`,[sessionId,actor.id,event,JSON.stringify({reason:data.endReason?.trim().slice(0,1000)||''})]);
       return {kind:action==='end'?'ended' as const:'updated' as const,state:next};
     }
@@ -415,9 +448,9 @@ export async function operateGameFlowSession(sessionId:string,actor:GameFlowsAct
 
 export async function reviewGameFlowVerdict(input:{sessionId:string;attemptId:string;score:number;note:string},actor:GameFlowsActor){
   return transaction(async client=>{
-    const found=await client.query<any>(`SELECT attempt.*,session.case_id,session.teacher_id,session.state,gate.max_xp,gate.gate_type FROM gameflows_attempts attempt JOIN gameflows_sessions session ON session.id=attempt.session_id JOIN metalab_classes classroom ON classroom.id=session.class_id JOIN gameflows_gates gate ON gate.id=attempt.gate_id WHERE attempt.id=$1 AND attempt.session_id=$2 AND attempt.result_state='pending_review' AND ($3::uuid IS NULL OR session.teacher_id=$3 OR classroom.responsible_teacher_id=$3) FOR UPDATE OF session,attempt`,[input.attemptId,input.sessionId,actorScope(actor)]);
+    const found=await client.query<any>(`SELECT attempt.*,session.case_id,session.teacher_id,session.state,gate.max_xp,gate.gate_type FROM gameflows_attempts attempt JOIN gameflows_sessions session ON session.id=attempt.session_id JOIN metalab_classes classroom ON classroom.id=session.class_id JOIN gameflows_gates gate ON gate.id=attempt.gate_id WHERE attempt.id=$1 AND attempt.session_id=$2 AND attempt.result_state IN ('pending_review','ambiguous') AND ($3::uuid IS NULL OR session.teacher_id=$3 OR classroom.responsible_teacher_id=$3) FOR UPDATE OF session,attempt`,[input.attemptId,input.sessionId,actorScope(actor)]);
     const attempt=found.rows[0];if(!attempt)return noOp('not-found');
-    if(attempt.state!=='running'&&attempt.state!=='paused')return noOp('invalid-state');
+    if(!['running','paused','completed','ended'].includes(attempt.state))return noOp('invalid-state');
     if(input.score<0||input.score>Number(attempt.max_xp))return noOp('invalid-score');
     const earned=Math.round(input.score);
     await client.query(`UPDATE gameflows_attempts SET result_state=$2,awarded_xp=$3,reviewed_by=$4,reviewed_at=NOW(),review_note=$5 WHERE id=$1`,[input.attemptId,earned?'correct':'incorrect',earned,actor.id,input.note.trim().slice(0,1000)]);
@@ -432,32 +465,34 @@ export async function reviewGameFlowVerdict(input:{sessionId:string;attemptId:st
   });
 }
 
-export async function getGameFlowRanking(caseId:string,classId:string,actor:GameFlowsActor){
+export async function getGameFlowRanking(sessionId:string,actor:GameFlowsActor){
   const result=await getPool().query(`
     SELECT participant.student_id AS "studentId",student.full_name AS "fullName",session.id AS "sessionId",
-      session.state AS "sessionState",
-      COALESCE((SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=session.id AND xp.student_id=participant.student_id),0) AS "totalXp",
-      (SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=session.id AND progress.student_id=participant.student_id AND progress.state='completed') AS "completedGates",
+      session.state AS "sessionState",session.result_status AS "resultStatus",published.rank_position AS "rankPosition",
+      COALESCE(published.approved_xp,(SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=session.id AND xp.student_id=participant.student_id),0) AS "totalXp",
+      COALESCE(published.completed_gates,(SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=session.id AND progress.student_id=participant.student_id AND progress.state='completed')) AS "completedGates",
       (SELECT COUNT(*)::int FROM gameflows_achievements achievement WHERE achievement.session_id=session.id AND achievement.student_id=participant.student_id) AS "achievementCount"
     FROM gameflows_sessions session JOIN gameflows_participants participant ON participant.session_id=session.id
     JOIN metalab_students student ON student.id=participant.student_id
     JOIN metalab_classes classroom ON classroom.id=session.class_id
-    WHERE session.case_id=$1 AND session.class_id=$2 AND ($3::uuid IS NULL OR classroom.responsible_teacher_id=$3)
-    ORDER BY "totalXp" DESC,"completedGates" DESC,student.full_name ASC
+    LEFT JOIN gameflows_session_results published ON published.session_id=session.id AND published.student_id=participant.student_id
+    WHERE session.id=$1 AND ($2::uuid IS NULL OR session.teacher_id=$2 OR classroom.responsible_teacher_id=$2)
+    ORDER BY COALESCE(published.rank_position,32767),"totalXp" DESC,"completedGates" DESC,student.full_name ASC
     LIMIT 500
-  `,[caseId,classId,actorScope(actor)]);
+  `,[sessionId,actorScope(actor)]);
   return result.rows;
 }
 
 export async function getStudentGameFlowRanking(sessionId:string,studentId:string){
   const result=await getPool().query(`
     SELECT participant.student_id AS "studentId",student.full_name AS "fullName",
-      COALESCE((SELECT SUM(xp.xp)::int FROM gameflows_xp_events xp WHERE xp.session_id=participant.session_id AND xp.student_id=participant.student_id),0) AS "totalXp",
-      (SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=participant.session_id AND progress.student_id=participant.student_id AND progress.state='completed') AS "completedGates"
+      published.approved_xp AS "totalXp",published.completed_gates AS "completedGates",published.rank_position AS "rankPosition"
     FROM gameflows_participants viewer JOIN gameflows_participants participant ON participant.session_id=viewer.session_id
     JOIN metalab_students student ON student.id=participant.student_id
+    JOIN gameflows_sessions session ON session.id=participant.session_id AND session.result_status IN ('published','revision_pending')
+    JOIN gameflows_session_results published ON published.session_id=participant.session_id AND published.student_id=participant.student_id
     WHERE viewer.session_id=$1 AND viewer.student_id=$2
-    ORDER BY "totalXp" DESC,"completedGates" DESC,student.full_name ASC
+    ORDER BY published.rank_position ASC
     LIMIT 200
   `,[sessionId,studentId]);
   return result.rows;

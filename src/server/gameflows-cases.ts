@@ -5,8 +5,8 @@ import { getPool, transaction } from '@/server/db';
 
 export type GameFlowsActor = { id: string; role: 'teacher' | 'admin' };
 const gateTypeToConfig = (gate: GameFlowCaseInput['gates'][number]) => ({
-  publicPayload: { items: gate.items, options: gate.options },
-  privatePayload: { answers: gate.answers }
+  publicPayload: { items: gate.items, options: gate.options, narrative: gate.narrative, prompt: gate.prompt },
+  privatePayload: { answers: gate.answers, acceptedAnswers: gate.acceptedAnswers, answerOrder: gate.answerOrder || 'fixed', partialCredit: gate.partialCredit || false, requireAll: gate.requireAll ?? true, hint: gate.hint, explanation: gate.explanation }
 });
 
 export async function listGameFlowCases(actor: GameFlowsActor) {
@@ -32,10 +32,11 @@ export async function getGameFlowCaseForTeacher(caseId: string, actor: GameFlows
   `, [caseId, actor.role === 'teacher' ? actor.id : null]);
   if (!caseResult.rows[0]) return null;
   const [gates, publications] = await Promise.all([
-    getPool().query(`SELECT id,position,gate_type AS type,title,narrative,prompt,public_payload AS "publicPayload",private_payload AS "privatePayload",hint_text AS hint,explanation,max_xp AS "maxXp" FROM gameflows_gates WHERE case_id=$1 ORDER BY position`, [caseId]),
+    getPool().query(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,gate.narrative,gate.prompt,gate.public_payload AS "publicPayload",gate.private_payload AS "privatePayload",gate.hint_text AS hint,gate.explanation,gate.max_xp AS "maxXp",COALESCE((SELECT difficulty FROM gameflows_gate_variants WHERE gate_id=gate.id AND label='Base'),'medium') AS difficulty FROM gameflows_gates gate WHERE gate.case_id=$1 ORDER BY gate.position`, [caseId]),
     getPool().query(`SELECT class_id AS "classId",classroom.name AS "className" FROM gameflows_case_classes publication JOIN metalab_classes classroom ON classroom.id=publication.class_id WHERE case_id=$1 ORDER BY classroom.name`, [caseId])
   ]);
-  return { ...caseResult.rows[0], gates: gates.rows, publications: publications.rows };
+  const variants = await getPool().query(`SELECT gate_id AS "gateId",label,difficulty,public_payload AS "publicPayload",private_payload AS "privatePayload" FROM gameflows_gate_variants WHERE gate_id=ANY($1::uuid[]) AND label<>'Base' ORDER BY label`, [gates.rows.map((gate:any)=>gate.id)]);
+  return { ...caseResult.rows[0], gates: gates.rows.map((gate:any)=>({...gate, variants:variants.rows.filter((variant:any)=>variant.gateId===gate.id).map((variant:any)=>({label:variant.label,difficulty:variant.difficulty,...variant.publicPayload,...variant.privatePayload}))})), publications: publications.rows };
 }
 
 export async function saveGameFlowCase(input: unknown, actor: GameFlowsActor, caseId?: string) {
@@ -55,6 +56,7 @@ export async function saveGameFlowCase(input: unknown, actor: GameFlowsActor, ca
       if (sessions.rowCount) return { kind: 'has-sessions' as const };
       await client.query(`UPDATE gameflows_cases SET title=$2,description=$3,opening_story=$4,investigation_objective=$5,weekly_content=$6,closing_message=$7,version=version+1,updated_at=NOW() WHERE id=$1`,
         [caseId,definition.title,definition.description,definition.openingStory,definition.objective,definition.weeklyContent,definition.closingMessage]);
+      await client.query('DELETE FROM gameflows_gate_variants WHERE gate_id IN (SELECT id FROM gameflows_gates WHERE case_id=$1)', [caseId]);
       await client.query('DELETE FROM gameflows_gates WHERE case_id=$1', [caseId]);
     } else {
       await client.query(`INSERT INTO gameflows_cases(id,created_by,title,description,opening_story,investigation_objective,weekly_content,closing_message) VALUES($1,$2,$3,$4,$5,$6,$7,$8)`,
@@ -67,6 +69,12 @@ export async function saveGameFlowCase(input: unknown, actor: GameFlowsActor, ca
         INSERT INTO gameflows_gates(id,case_id,position,gate_type,title,narrative,prompt,public_payload,private_payload,hint_text,explanation,max_xp,requires_all_participants)
         VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10,$11,$12,$13)
       `, [gateId,id,index+1,gate.type,gate.title,gate.narrative,gate.prompt,JSON.stringify(publicPayload),JSON.stringify(privatePayload),gate.hint,gate.explanation,gate.maxXp,gate.type==='collective_fragments']);
+      await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload) VALUES($1,$2,'Base',$3,$4::jsonb,$5::jsonb)`,[randomUUID(),gateId,gate.difficulty||'medium',JSON.stringify(publicPayload),JSON.stringify(privatePayload)]);
+      for(const variant of gate.variants||[]){
+        const variantPublic={items:variant.items,options:variant.options,narrative:variant.narrative,prompt:variant.prompt};
+        const variantPrivate={answers:variant.answers,acceptedAnswers:variant.acceptedAnswers,answerOrder:gate.answerOrder||'fixed',partialCredit:gate.partialCredit||false,requireAll:gate.requireAll??true,hint:variant.hint,explanation:variant.explanation};
+        await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload) VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb)`,[randomUUID(),gateId,variant.label,variant.difficulty||'medium',JSON.stringify(variantPublic),JSON.stringify(variantPrivate)]);
+      }
       for(const [evidenceIndex,item] of gate.items.entries())await client.query(`INSERT INTO gameflows_evidence(id,case_id,gate_id,title,body,reveal_after_position,position) VALUES($1,$2,$3,$4,$5,$6,$7)`,[randomUUID(),id,gateId,`Pista ${evidenceIndex+1}`,item,index+1,evidenceIndex+1]);
     }
     return { kind: 'saved' as const, id };

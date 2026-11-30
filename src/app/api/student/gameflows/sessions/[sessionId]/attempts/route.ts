@@ -15,7 +15,11 @@ export async function POST(request:NextRequest,context:Context){
   try{
     const input=z.object({gateId:z.string().uuid(),idempotencyKey:z.string().uuid(),mode:z.enum(['answer','contribute','solve']).optional(),answer:z.unknown().refine(value=>value!==undefined)}).strict().parse(await readJson(request,16*1024));
     const result=await submitGameFlowAttempt({...input,sessionId:id.data},student.id);
-    if(['correct','incorrect','pending-review','contributed','waiting-contributions','duplicate'].includes(result.kind))return NextResponse.json({result},{headers:noStore});
+    if(['correct','incorrect','partial','ambiguous','pending-review','contributed','waiting-contributions','duplicate'].includes(result.kind)){
+      const safeResult:Record<string,any>={...result};delete safeResult.xpAwarded;
+      if(safeResult.attempt&&typeof safeResult.attempt==='object')delete safeResult.attempt.xp;
+      return NextResponse.json({result:safeResult},{headers:noStore});
+    }
     const statuses:Record<string,number>={'not-found':404,'not-participant':403,'paused':409,'not-running':409,'gate-not-found':404,'gate-locked':409,'rate-limited':429,'fragment-mismatch':403,'invalid-mode':400};
     const messages:Record<string,string>={'paused':'A operação está pausada.','not-running':'A operação não está recebendo respostas.','gate-locked':'Este gate ainda não foi liberado.','rate-limited':'Muitas tentativas em pouco tempo. Aguarde antes de tentar novamente.','fragment-mismatch':'Informe um fragmento atribuído ao seu investigador.'};
     return NextResponse.json({error:messages[result.kind]||'Resposta fora do escopo desta operação.'},{status:statuses[result.kind]||409,headers:noStore});
