@@ -4,7 +4,7 @@
 
 Esta revisão reestrutura a experiência do GameFlows existente como clube de investigação tecnológica dos anos 80. Mantém as rotas de API, sessões ao vivo, gates de 5 a 10 etapas, entradas e reconexões, roster congelado, gates coletivos, pausa, retomada e encerramento docente. A implementação usa Next.js App Router, React, TypeScript, PostgreSQL e CSS já presentes no projeto. Não adiciona dependências.
 
-**Contexto histórico:** o relatório anterior fornecido pelo usuário registrou o merge commit `c057d9c`, deployment `SUCCESS` no Railway, health check `200` e migration 024 aplicada ao serviço `Postgres-Wims`. Este registro é histórico; não foi revalidado nesta revisão. A implementação Retro Detective Club é local, sem migration, alteração de banco, push ou deploy. O banco MetaLab antigo permanece fora do escopo.
+**Contexto de produção:** o relatório anterior fornecido pelo usuário registrou o merge commit `c057d9c` e a migration 024 aplicada ao serviço `Postgres-Wims`. Nesta revisão, Retro Detective Club e Café Plus foram publicados em `main` pelo merge commit `d514593`. Os checks do Vercel e Railway reportaram `success`, e `https://edu.cafeflow.com.br/api/health` respondeu HTTP 200 com `status: ok`. A migration 024 já está no histórico; esta revisão não exigiu nem executou migration nova, e não alterou diretamente o banco. O banco MetaLab antigo permanece fora do escopo.
 
 ## Arquitetura e contratos existentes
 
@@ -31,7 +31,7 @@ O gate de cifra oferece um modo investigativo interativo dentro da sessão exist
 
 O aluno abre o documento interceptado, consulta pistas, incorpora as correspondências à sua hipótese e visualiza uma prévia parcialmente decodificada. A mensagem e os símbolos são públicos; a chave, a resposta e as dicas ainda não liberadas permanecem no servidor. Um rascunho local mantém as associações e a resposta digitada durante uma reconexão no mesmo dispositivo. Respostas incorretas preservam o rascunho e não revelam a solução; acertos usam a correção e o desbloqueio de evidência já existentes. O professor libera uma dica por vez; o evento registra o nível liberado e `hint_revealed_at` mantém a regra de XP provisório sem bônus de resposta sem dica. A tela do aluno não exibe XP provisório.
 
-Esta implementação não requer migration: o conteúdo cifrado e as pistas ficam nos payloads JSONB existentes, a alocação continua usando `gameflows_variant_assignments` e os níveis de dica são registrados em `gameflows_session_events`. A experiência é estilizada como estação DCE de investigação com estética de arquivo/terminal dos anos 80, controles por teclado, estados legíveis e layout responsivo. Não foi feito push ou deploy desta evolução local.
+Esta implementação não requer migration: o conteúdo cifrado e as pistas ficam nos payloads JSONB existentes, a alocação continua usando `gameflows_variant_assignments` e os níveis de dica são registrados em `gameflows_session_events`. A experiência é estilizada como estação DCE de investigação com estética de arquivo/terminal dos anos 80, controles por teclado, estados legíveis e layout responsivo. O código Gate 04 foi incluído no merge commit `d514593` junto ao redesign Retro Detective Club.
 
 ## Revisão e publicação de resultados
 
