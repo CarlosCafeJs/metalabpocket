@@ -6,7 +6,7 @@ import type { PoolClient } from 'pg';
 import type { GameFlowsActor } from '@/server/gameflows-cases';
 
 type SessionState='waiting'|'running'|'paused'|'completed'|'ended'|'cancelled';
-type SessionAction='start'|'pause'|'resume'|'end'|'cancel'|'announce'|'hint'|'redistribute';
+type SessionAction='start'|'pause'|'resume'|'end'|'cancel'|'announce'|'hint'|'cafe_plus'|'redistribute';
 const noOp = <T extends string>(kind:T) => ({kind} as const);
 const actorScope = (actor:GameFlowsActor) => actor.role==='teacher'?actor.id:null;
 
@@ -139,7 +139,7 @@ export async function startGameFlowSession(sessionId:string,actor:GameFlowsActor
     const gates=await client.query<{id:string;position:number;gate_type:GameFlowGateType;private_payload:{answers?:string[]}}>(`SELECT id,position,gate_type,private_payload FROM gameflows_gates WHERE case_id=$1 ORDER BY position`,[session.case_id]);
     if(gates.rows.length<5||gates.rows.length>10||gates.rows.some((gate,index)=>gate.position!==index+1))return noOp('invalid-case');
     for(const gate of gates.rows)await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload)
-      SELECT $1,gate.id,'Base','medium',jsonb_build_object('items',gate.public_payload->'items','options',gate.public_payload->'options','narrative',gate.narrative,'prompt',gate.prompt),gate.private_payload FROM gameflows_gates gate
+      SELECT $1,gate.id,'Base','medium',COALESCE(gate.public_payload,'{}'::jsonb)||jsonb_build_object('narrative',gate.narrative,'prompt',gate.prompt),gate.private_payload FROM gameflows_gates gate
       WHERE gate.id=$2 AND NOT EXISTS(SELECT 1 FROM gameflows_gate_variants variant WHERE variant.gate_id=gate.id)`,[randomUUID(),gate.id]);
     const variantRows=await client.query<{id:string;gate_id:string;difficulty:string}>(`SELECT variant.id,variant.gate_id,variant.difficulty FROM gameflows_gate_variants variant JOIN gameflows_gates gate ON gate.id=variant.gate_id WHERE gate.case_id=$1 ORDER BY variant.gate_id,variant.label`,[session.case_id]);
     const variantsByGate=new Map<string,typeof variantRows.rows>();
@@ -188,17 +188,24 @@ export async function getStudentGameFlowSession(sessionId:string,studentId:strin
   `,[sessionId,studentId]);
   const header=selected.rows[0]; if(!header)return null;
   const [gates,evidence,achievements]=await Promise.all([
-    getPool().query<any>(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,COALESCE(variant.public_payload->>'narrative',gate.narrative) AS narrative,COALESCE(variant.public_payload->>'prompt',gate.prompt) AS prompt,COALESCE(variant.public_payload,gate.public_payload) AS "publicPayload",variant.label AS "variantLabel",COALESCE(variant.private_payload->>'explanation',gate.explanation) AS explanation,gate_progress.state,gate_progress.hint_revealed_at AS "hintRevealedAt",COALESCE(variant.private_payload->>'hint',gate.hint_text) AS hint,gate_progress.completed_at AS "completedAt" FROM gameflows_gate_progress gate_progress JOIN gameflows_gates gate ON gate.id=gate_progress.gate_id LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=gate_progress.session_id AND assignment.student_id=gate_progress.student_id AND assignment.gate_id=gate.id LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE gate_progress.session_id=$1 AND gate_progress.student_id=$2 ORDER BY gate.position`,[sessionId,studentId]),
+    getPool().query<any>(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,COALESCE(variant.public_payload->>'narrative',gate.narrative) AS narrative,COALESCE(variant.public_payload->>'prompt',gate.prompt) AS prompt,COALESCE(variant.public_payload,gate.public_payload) AS "publicPayload",variant.label AS "variantLabel",COALESCE(variant.private_payload->>'explanation',gate.explanation) AS explanation,gate_progress.state,gate_progress.hint_revealed_at AS "hintRevealedAt",COALESCE(variant.private_payload->'hints',gate.private_payload->'hints') AS "privateHints",COALESCE(variant.private_payload->>'hint',gate.private_payload->>'hint',gate.hint_text) AS "legacyHint",COALESCE(variant.private_payload->>'cafePlusHint',gate.private_payload->>'cafePlusHint') AS "privateCafePlusHint",(SELECT COUNT(*)::int FROM gameflows_session_events event WHERE event.session_id=gate_progress.session_id AND event.event_type='hint_released' AND event.details->>'gateId'=gate.id::text) AS "hintLevel",EXISTS(SELECT 1 FROM gameflows_session_events released WHERE released.session_id=gate_progress.session_id AND released.event_type='announcement' AND released.details->>'feature'='cafe_plus' AND released.details->>'action'='released' AND released.details->>'gateId'=gate.id::text AND (released.details->>'scope'='class' OR (released.details->>'scope'='student' AND released.details->>'studentId'=gate_progress.student_id::text))) AS "cafePlusReleased",EXISTS(SELECT 1 FROM gameflows_session_events claimed WHERE claimed.session_id=gate_progress.session_id AND claimed.event_type='announcement' AND claimed.details->>'feature'='cafe_plus' AND claimed.details->>'action'='claimed' AND claimed.details->>'gateId'=gate.id::text AND claimed.actor_student_id=gate_progress.student_id) AS "cafePlusClaimed",gate_progress.completed_at AS "completedAt" FROM gameflows_gate_progress gate_progress JOIN gameflows_gates gate ON gate.id=gate_progress.gate_id LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=gate_progress.session_id AND assignment.student_id=gate_progress.student_id AND assignment.gate_id=gate.id LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE gate_progress.session_id=$1 AND gate_progress.student_id=$2 ORDER BY gate.position`,[sessionId,studentId]),
     getPool().query<any>(`SELECT evidence.id,evidence.title,evidence.body,evidence.reveal_after_position AS "revealAfterPosition",evidence_unlock.unlocked_at AS "unlockedAt" FROM gameflows_student_evidence evidence_unlock JOIN gameflows_evidence evidence ON evidence.id=evidence_unlock.evidence_id WHERE evidence_unlock.session_id=$1 AND evidence_unlock.student_id=$2 ORDER BY evidence_unlock.unlocked_at`,[sessionId,studentId]),
     getPool().query(`SELECT achievement_key AS key,title,awarded_at AS "awardedAt" FROM gameflows_achievements WHERE session_id=$1 AND student_id=$2 ORDER BY awarded_at`,[sessionId,studentId])
   ]);
   const publishedResult=['published','revision_pending'].includes(header.resultStatus)?await getPool().query<{approved_xp:number}>(`SELECT approved_xp FROM gameflows_session_results WHERE session_id=$1 AND student_id=$2`,[sessionId,studentId]):null;
   const availableGates=gates.rows.map((gate:any)=>{
     const visible=gate.state!=='locked';
-    const {items,options}=gate.publicPayload||{};
+    const {privateHints:privateHintRows,legacyHint,privateCafePlusHint,cafePlusReleased,cafePlusClaimed,publicPayload:rawPublicPayload,...publicGate}=gate;
+    const {items,options,cipherText,cipherSymbols,cipherClues}=rawPublicPayload||{};
     const randomizedItems=gate.type==='timeline'&&visible?seededOrder(Array.isArray(items)?items:[],`${sessionId}:${studentId}:${gate.id}`):items;
-    return {...gate,narrative:visible?gate.narrative:'',prompt:visible?gate.prompt:'',explanation:gate.state==='completed'?gate.explanation:null,
-      publicPayload:visible?{items:randomizedItems||[],options:options||[]}:{items:[],options:[]},hint:gate.hintRevealedAt&&visible?gate.hint:null};
+    const privateHints=Array.isArray(privateHintRows)?privateHintRows.filter((hint:unknown)=>typeof hint==='string'):[];
+    const hintCount=privateHints.length||((typeof legacyHint==='string'&&legacyHint.trim())?1:0);
+    const hintLevel=Math.min(Number(gate.hintLevel)||0,hintCount);
+    const revealedHints=visible?(privateHints.length?privateHints.slice(0,hintLevel):hintLevel&&legacyHint?[legacyHint]:[]):[];
+    const cafePlus=visible&&cafePlusReleased&&typeof privateCafePlusHint==='string'&&privateCafePlusHint.trim()?{released:true,claimed:Boolean(cafePlusClaimed),...(cafePlusClaimed?{hint:privateCafePlusHint}:{})}:null;
+    return {...publicGate,narrative:visible?gate.narrative:'',prompt:visible?gate.prompt:'',explanation:gate.state==='completed'?gate.explanation:null,
+      publicPayload:visible?{items:randomizedItems||[],options:options||[],...(gate.type==='cipher'&&typeof cipherText==='string'?{cipherText,cipherSymbols:Array.isArray(cipherSymbols)?cipherSymbols:[],cipherClues:Array.isArray(cipherClues)?cipherClues:[]}: {})}:{items:[],options:[]},
+      hintLevel:visible?hintLevel:0,hintCount:visible?hintCount:0,revealedHints,hint:revealedHints.at(-1)||null,cafePlus};
   });
   const current=availableGates.find((gate:any)=>gate.state==='available'||gate.state==='in_progress'||gate.state==='pending_review');
   let collective:null|{fragments:string[];contributed:boolean;contributedCount:number;participantCount:number}=null;
@@ -211,6 +218,28 @@ export async function getStudentGameFlowSession(sessionId:string,studentId:strin
     collective={fragments:own.rows[0]?.fragments||[],contributed:Boolean(contributed.rowCount),contributedCount:Number(count.rows[0]?.contributed||0),participantCount:Number(count.rows[0]?.total||0)};
   }
   return {...header,gates:availableGates,currentGateId:current?.id||null,collective,evidence:evidence.rows,achievements:achievements.rows,...(publishedResult?.rows[0]?{totalXp:Number(publishedResult.rows[0].approved_xp)}:{})};
+}
+
+export async function claimGameFlowCafePlus(sessionId:string,gateId:string,studentId:string){
+  return transaction(async client=>{
+    const selected=await client.query<any>(`SELECT session.state,progress.state AS progress_state,COALESCE(variant.private_payload->>'cafePlusHint',gate.private_payload->>'cafePlusHint') AS cafe_plus_hint
+      FROM gameflows_sessions session JOIN gameflows_participants participant ON participant.session_id=session.id AND participant.student_id=$2
+      JOIN gameflows_gate_progress progress ON progress.session_id=session.id AND progress.student_id=participant.student_id AND progress.gate_id=$3
+      JOIN gameflows_gates gate ON gate.id=progress.gate_id AND gate.case_id=session.case_id
+      LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=session.id AND assignment.student_id=participant.student_id AND assignment.gate_id=gate.id
+      LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id
+      WHERE session.id=$1 FOR UPDATE OF progress`,[sessionId,studentId,gateId]);
+    const row=selected.rows[0];if(!row)return noOp('not-participant');
+    if(row.state!=='running')return noOp(row.state==='paused'?'paused':'not-running');
+    if(!['available','in_progress'].includes(row.progress_state))return noOp('gate-locked');
+    if(typeof row.cafe_plus_hint!=='string'||!row.cafe_plus_hint.trim())return noOp('no-cafe-plus-hint');
+    const released=await client.query(`SELECT 1 FROM gameflows_session_events event WHERE event.session_id=$1 AND event.event_type='announcement' AND event.details->>'feature'='cafe_plus' AND event.details->>'action'='released' AND event.details->>'gateId'=$2 AND (event.details->>'scope'='class' OR (event.details->>'scope'='student' AND event.details->>'studentId'=$3)) LIMIT 1`,[sessionId,gateId,studentId]);
+    if(!released.rowCount)return noOp('cafe-plus-not-released');
+    const claimed=await client.query(`SELECT 1 FROM gameflows_session_events event WHERE event.session_id=$1 AND event.event_type='announcement' AND event.details->>'feature'='cafe_plus' AND event.details->>'action'='claimed' AND event.details->>'gateId'=$2 AND event.actor_student_id=$3 LIMIT 1`,[sessionId,gateId,studentId]);
+    if(claimed.rowCount)return {kind:'cafe-plus-already-claimed' as const};
+    await client.query(`INSERT INTO gameflows_session_events(session_id,actor_student_id,event_type,details) VALUES($1,$2,'announcement',$3::jsonb)`,[sessionId,studentId,JSON.stringify({feature:'cafe_plus',action:'claimed',gateId})]);
+    return {kind:'cafe-plus-claimed' as const};
+  });
 }
 
 export async function getTeacherGameFlowSession(sessionId:string,actor:GameFlowsActor) {
@@ -234,8 +263,17 @@ export async function getTeacherGameFlowSession(sessionId:string,actor:GameFlows
       FROM gameflows_participants participant JOIN metalab_students student ON student.id=participant.student_id
       WHERE participant.session_id=$1 ORDER BY participant.frozen_position NULLS LAST,student.full_name
     `,[sessionId]),
-    getPool().query(`SELECT id,event_type AS type,details,created_at AS "createdAt",actor_teacher_id AS "teacherId",actor_student_id AS "studentId" FROM gameflows_session_events WHERE session_id=$1 ORDER BY created_at DESC LIMIT 100`,[sessionId]),
-    getPool().query(`SELECT id,position,gate_type AS type,title,hint_text AS hint FROM gameflows_gates WHERE case_id=$1 ORDER BY position`,[session.caseId]),
+    getPool().query(`SELECT event.id,CASE WHEN event.event_type='announcement' AND event.details->>'feature'='cafe_plus' THEN 'cafe_plus_'||(event.details->>'action') ELSE event.event_type END AS type,event.details,event.created_at AS "createdAt",event.actor_teacher_id AS "teacherId",event.actor_student_id AS "studentId",COALESCE(actor.full_name,recipient.full_name) AS "studentName",gate.title AS "gateTitle"
+      FROM gameflows_session_events event JOIN gameflows_sessions session ON session.id=event.session_id
+      LEFT JOIN metalab_students actor ON actor.id=event.actor_student_id
+      LEFT JOIN metalab_students recipient ON recipient.id::text=event.details->>'studentId'
+      LEFT JOIN gameflows_gates gate ON gate.id::text=event.details->>'gateId' AND gate.case_id=session.case_id
+      WHERE event.session_id=$1 ORDER BY event.created_at DESC LIMIT 100`,[sessionId]),
+    getPool().query<any>(`SELECT gate.id,gate.position,gate.gate_type AS type,gate.title,gate.hint_text AS hint,
+      (SELECT COUNT(*)::int FROM gameflows_session_events event WHERE event.session_id=$2 AND event.event_type='hint_released' AND event.details->>'gateId'=gate.id::text) AS "hintLevel",
+      GREATEST(COALESCE((SELECT MAX(CASE WHEN jsonb_typeof(variant.private_payload->'hints')='array' THEN jsonb_array_length(variant.private_payload->'hints') ELSE 0 END) FROM gameflows_gate_variants variant WHERE variant.gate_id=gate.id),0),CASE WHEN NULLIF(gate.private_payload->>'hint','') IS NOT NULL OR NULLIF(gate.hint_text,'') IS NOT NULL OR EXISTS(SELECT 1 FROM gameflows_gate_variants legacy_variant WHERE legacy_variant.gate_id=gate.id AND NULLIF(legacy_variant.private_payload->>'hint','') IS NOT NULL) THEN 1 ELSE 0 END) AS "hintCount",
+      (NULLIF(BTRIM(gate.private_payload->>'cafePlusHint'),'') IS NOT NULL OR EXISTS(SELECT 1 FROM gameflows_gate_variants cafe_variant WHERE cafe_variant.gate_id=gate.id AND NULLIF(BTRIM(cafe_variant.private_payload->>'cafePlusHint'),'') IS NOT NULL)) AS "cafePlusConfigured"
+      FROM gameflows_gates gate WHERE gate.case_id=$1 ORDER BY gate.position`,[session.caseId,sessionId]),
     getPool().query<any>(`SELECT attempt.id,attempt.student_id AS "studentId",student.full_name AS "studentName",attempt.gate_id AS "gateId",gate.title AS "gateTitle",attempt.answer,gate.max_xp AS "maximumXp",attempt.created_at AS "submittedAt" FROM gameflows_attempts attempt JOIN gameflows_gates gate ON gate.id=attempt.gate_id JOIN metalab_students student ON student.id=attempt.student_id WHERE attempt.session_id=$1 AND attempt.result_state IN ('pending_review','ambiguous') ORDER BY attempt.created_at`,[sessionId])
     ,getPool().query<any>(`SELECT attempt.id,attempt.student_id AS "studentId",student.full_name AS "studentName",attempt.gate_id AS "gateId",gate.position,gate.title AS "gateTitle",attempt.answer,attempt.result_state AS "resultState",attempt.awarded_xp AS "awardedXp",attempt.evaluation_details AS "evaluationDetails",attempt.review_note AS "reviewNote",attempt.created_at AS "submittedAt" FROM gameflows_attempts attempt JOIN gameflows_gates gate ON gate.id=attempt.gate_id JOIN metalab_students student ON student.id=attempt.student_id WHERE attempt.session_id=$1 ORDER BY attempt.created_at DESC`,[sessionId]),
     getPool().query<any>(`SELECT assignment.student_id AS "studentId",gate.position,gate.title AS "gateTitle",variant.label,variant.difficulty FROM gameflows_variant_assignments assignment JOIN gameflows_gates gate ON gate.id=assignment.gate_id JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE assignment.session_id=$1 ORDER BY assignment.student_id,gate.position`,[sessionId]),
@@ -398,7 +436,7 @@ export async function submitGameFlowAttempt(input:{sessionId:string;gateId:strin
 
 function normalizeComparable(value:string){return value.normalize('NFKD').replace(/[\u0300-\u036f]/gu,'').toLocaleLowerCase('pt-BR').replace(/[^\p{L}\p{N}]+/gu,' ').trim().replace(/\s+/gu,' ');}
 
-export async function operateGameFlowSession(sessionId:string,actor:GameFlowsActor,action:SessionAction,data:{message?:string;gateId?:string;fromStudentId?:string;toStudentId?:string;endReason?:string}) {
+export async function operateGameFlowSession(sessionId:string,actor:GameFlowsActor,action:SessionAction,data:{message?:string;gateId?:string;studentId?:string;fromStudentId?:string;toStudentId?:string;endReason?:string}) {
   if(action==='start')return startGameFlowSession(sessionId,actor);
   return transaction(async client=>{
     const result=await client.query<{id:string;case_id:string;class_id:string;state:SessionState;teacher_id:string}>(`SELECT session.id,session.case_id,session.class_id,session.state,session.teacher_id FROM gameflows_sessions session JOIN metalab_classes classroom ON classroom.id=session.class_id WHERE session.id=$1 AND ($2::uuid IS NULL OR session.teacher_id=$2 OR classroom.responsible_teacher_id=$2) FOR UPDATE OF session`,[sessionId,actorScope(actor)]);
@@ -420,10 +458,41 @@ export async function operateGameFlowSession(sessionId:string,actor:GameFlowsAct
     }
     if(action==='hint'){
       if(!['running','paused'].includes(session.state)||!data.gateId)return noOp('invalid-state');
-      const gate=await client.query(`SELECT id FROM gameflows_gates WHERE id=$1 AND case_id=$2`,[data.gateId,session.case_id]);if(!gate.rowCount)return noOp('gate-not-found');
-      await client.query(`UPDATE gameflows_gate_progress SET hint_revealed_at=COALESCE(hint_revealed_at,NOW()),updated_at=NOW() WHERE session_id=$1 AND gate_id=$2 AND state IN ('available','in_progress')`,[sessionId,data.gateId]);
-      await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'hint_released',$3::jsonb)`,[sessionId,actor.id,JSON.stringify({gateId:data.gateId})]);
-      return {kind:'hint-released' as const};
+      const gate=await client.query<{hint_count:number;legacy_hint:string|null;released:number}>(`SELECT gate.id,
+        GREATEST(COALESCE((SELECT MAX(CASE WHEN jsonb_typeof(variant.private_payload->'hints')='array' THEN jsonb_array_length(variant.private_payload->'hints') ELSE 0 END) FROM gameflows_gate_variants variant WHERE variant.gate_id=gate.id),0),CASE WHEN NULLIF(gate.private_payload->>'hint','') IS NOT NULL OR NULLIF(gate.hint_text,'') IS NOT NULL OR EXISTS(SELECT 1 FROM gameflows_gate_variants legacy_variant WHERE legacy_variant.gate_id=gate.id AND NULLIF(legacy_variant.private_payload->>'hint','') IS NOT NULL) THEN 1 ELSE 0 END)::int AS hint_count,
+        (SELECT COUNT(*)::int FROM gameflows_session_events event WHERE event.session_id=$3 AND event.event_type='hint_released' AND event.details->>'gateId'=gate.id::text) AS released,
+        COALESCE(gate.private_payload->>'hint',gate.hint_text) AS legacy_hint
+        FROM gameflows_gates gate WHERE gate.id=$1 AND gate.case_id=$2 FOR UPDATE`,[data.gateId,session.case_id,sessionId]);if(!gate.rowCount)return noOp('gate-not-found');
+      const hintCount=Number(gate.rows[0].hint_count)||0,level=Number(gate.rows[0].released)||0;
+      if(level>=hintCount)return noOp('no-hints-left');
+      await client.query(`UPDATE gameflows_gate_progress SET hint_revealed_at=COALESCE(hint_revealed_at,NOW()),updated_at=NOW() WHERE session_id=$1 AND gate_id=$2`,[sessionId,data.gateId]);
+      const nextLevel=level+1;
+      await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'hint_released',$3::jsonb)`,[sessionId,actor.id,JSON.stringify({gateId:data.gateId,level:nextLevel})]);
+      return {kind:'hint-released' as const,level:nextLevel,total:hintCount};
+    }
+    if(action==='cafe_plus'){
+      if(!['running','paused'].includes(session.state)||!data.gateId)return noOp('invalid-state');
+      const gate=await client.query<any>(`SELECT gate.id,
+        (NULLIF(BTRIM(gate.private_payload->>'cafePlusHint'),'') IS NOT NULL OR EXISTS(SELECT 1 FROM gameflows_gate_variants variant WHERE variant.gate_id=gate.id AND NULLIF(BTRIM(variant.private_payload->>'cafePlusHint'),'') IS NOT NULL)) AS configured,
+        (SELECT COUNT(*)::int FROM gameflows_participants participant LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=participant.session_id AND assignment.student_id=participant.student_id AND assignment.gate_id=gate.id LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE participant.session_id=$3 AND NULLIF(BTRIM(COALESCE(variant.private_payload->>'cafePlusHint',gate.private_payload->>'cafePlusHint')),'') IS NULL) AS missing_recipients,
+        (SELECT COUNT(*)::int FROM gameflows_participants participant WHERE participant.session_id=$3) AS recipient_count,
+        (SELECT COUNT(*)::int FROM gameflows_gate_progress progress WHERE progress.session_id=$3 AND progress.gate_id=gate.id AND progress.state IN ('available','in_progress')) AS eligible_count
+        FROM gameflows_gates gate WHERE gate.id=$1 AND gate.case_id=$2 FOR UPDATE`,[data.gateId,session.case_id,sessionId]);
+      const selectedGate=gate.rows[0];if(!selectedGate)return noOp('gate-not-found');
+      if(!selectedGate.configured)return noOp('no-cafe-plus-hint');
+      const scope=data.studentId?'student':'class';
+      if(scope==='class'&&(!Number(selectedGate.recipient_count)||Number(selectedGate.eligible_count)===0))return noOp('cafe-plus-gate-inactive');
+      if(scope==='class'&&Number(selectedGate.missing_recipients))return noOp('cafe-plus-variant-missing');
+      if(scope==='student'){
+        const recipient=await client.query<any>(`SELECT COALESCE(variant.private_payload->>'cafePlusHint',gate.private_payload->>'cafePlusHint') AS hint,progress.state AS progress_state FROM gameflows_participants participant JOIN gameflows_gates gate ON gate.id=$3 AND gate.case_id=$4 JOIN gameflows_gate_progress progress ON progress.session_id=participant.session_id AND progress.student_id=participant.student_id AND progress.gate_id=gate.id LEFT JOIN gameflows_variant_assignments assignment ON assignment.session_id=participant.session_id AND assignment.student_id=participant.student_id AND assignment.gate_id=gate.id LEFT JOIN gameflows_gate_variants variant ON variant.id=assignment.variant_id WHERE participant.session_id=$1 AND participant.student_id=$2`,[sessionId,data.studentId,data.gateId,session.case_id]);
+        if(!recipient.rows[0])return noOp('recipient-not-found');
+        if(!['available','in_progress'].includes(recipient.rows[0].progress_state))return noOp('cafe-plus-gate-inactive');
+        if(typeof recipient.rows[0].hint!=='string'||!recipient.rows[0].hint.trim())return noOp('cafe-plus-variant-missing');
+      }
+      const alreadyReleased=await client.query(`SELECT 1 FROM gameflows_session_events event WHERE event.session_id=$1 AND event.event_type='announcement' AND event.details->>'feature'='cafe_plus' AND event.details->>'action'='released' AND event.details->>'gateId'=$2 AND (event.details->>'scope'='class' OR ($3='student' AND event.details->>'scope'='student' AND event.details->>'studentId'=$4)) LIMIT 1`,[sessionId,data.gateId,scope,data.studentId||'']);
+      if(alreadyReleased.rowCount)return noOp('cafe-plus-already-released');
+      await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,'announcement',$3::jsonb)`,[sessionId,actor.id,JSON.stringify({feature:'cafe_plus',action:'released',gateId:data.gateId,scope,...(scope==='student'?{studentId:data.studentId}: {})})]);
+      return {kind:'cafe-plus-released' as const,scope,recipientCount:scope==='class'?Number(selectedGate.recipient_count):1};
     }
     if(action==='redistribute'){
       if(!['running','paused'].includes(session.state)||!data.gateId||!data.fromStudentId)return noOp('invalid-state');

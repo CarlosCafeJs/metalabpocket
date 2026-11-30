@@ -15,6 +15,7 @@ type AppShellProps = {
   description?: string;
   actions?: ReactNode;
   socialMode?: boolean;
+  gameFlowsMode?: boolean;
 };
 
 const navigation = [
@@ -32,7 +33,7 @@ const navigation = [
   { href: '/forum', label: 'Fórum', short: 'FO' }
 ];
 
-export function AppShell({ children, eyebrow, title, description, actions, socialMode = false }: AppShellProps) {
+export function AppShell({ children, eyebrow, title, description, actions, socialMode = false, gameFlowsMode = false }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const session = useStudentState();
@@ -60,7 +61,7 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
   const blockedByClass = needsClass && pathname !== '/turmas';
 
   return (
-    <div className={`app-shell${socialMode ? ' social-shell' : ''}`}>
+    <div className={`app-shell${socialMode ? ' social-shell' : ''}${gameFlowsMode ? ' gameflows-auth-shell' : ''}`}>
       <DesktopSyncCoordinator />
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       {!needsClass && !socialMode && <aside className="app-sidebar" aria-label="Navegação principal">
@@ -86,15 +87,19 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
 
       <div className={`shell-content${needsClass ? ' class-required-shell' : ''}`}>
         <header className="shell-topbar">
-          {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Pocket</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Pocket</strong><span>Ambiente de aprendizagem</span></div>}
-          <div className="student-chip" aria-live="polite">
-            <span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span>
-            <div><small>ALUNO</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div>
-          </div>
-          <button className="text-button" type="button" onClick={leave}>Encerrar</button>
+          {gameFlowsMode ? <>
+            <Link className="gameflows-return-link" href="/dashboard"><span aria-hidden="true">←</span> Edu Café Flow</Link>
+            <div className="gameflows-shell-brand"><span>ARQUIVO DIGITAL · 1986</span><strong>GameFlows <i>Retro Detective Club</i></strong></div>
+            <div className="student-chip" aria-live="polite"><span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span><div><small>INVESTIGADOR</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div></div>
+            <button className="text-button" type="button" onClick={leave}>Sair</button>
+          </> : <>
+            {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Pocket</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Pocket</strong><span>Ambiente de aprendizagem</span></div>}
+            <div className="student-chip" aria-live="polite"><span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span><div><small>ALUNO</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div></div>
+            <button className="text-button" type="button" onClick={leave}>Encerrar</button>
+          </>}
         </header>
 
-        {!needsClass && !socialMode && <nav className="mobile-nav" aria-label="Navegação móvel">
+        {!needsClass && !socialMode && !gameFlowsMode && <nav className="mobile-nav" aria-label="Navegação móvel">
           {navigation.filter(item => item.href === '/sincronizacao' ? desktop : !desktop || item.href === '/missoes').map(item => {
             const active = hydrated && (pathname === item.href || (item.href === '/missoes' && pathname.startsWith('/missoes/')));
             return <Link key={item.href} href={item.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>{item.label}</Link>;

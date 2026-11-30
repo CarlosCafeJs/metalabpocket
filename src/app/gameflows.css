@@ -18,6 +18,177 @@
 @media(max-width:560px){.gameflows-page{padding:16px 13px 34px}.gameflows-top{align-items:flex-start}.gameflows-editor-grid{grid-template-columns:1fr}.gameflows-field.full{grid-column:auto}.gameflows-participant{grid-template-columns:32px minmax(0,1fr) auto}.gameflows-participant>.gameflows-xp{grid-column:2}.gameflows-participant>.gameflows-online-dot{grid-column:3;grid-row:1}.gameflows-session-actions{width:100%}.gameflows-session-actions .button{flex:1}.gameflows-gate-submit .button{flex:1}.gameflows-sequence-row{grid-template-columns:minmax(0,1fr) 29px 29px}}
 @media(prefers-reduced-motion:reduce){.gameflows-page *, .gameflows-page *::before,.gameflows-page *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 
+/* GameFlows — Retro Detective Club: editorial paper, office hardware and focused cases. */
+.gameflows-auth-shell,.gameflows-teacher-frame{--gf-bg:#e8e2d5;--gf-paper:#f8f5ec;--gf-raised:#fffdf6;--gf-line:#c9c0af;--gf-ink:#26251f;--gf-muted:#68675d;--gf-teal:#23574e;--gf-teal-dark:#153a35;--gf-rust:#a94e2d;--gf-amber:#c17a26;--gf-green:#52734b;--gf-red:#9b4036;color:var(--gf-ink);font-family:Arial,Helvetica,sans-serif}
+.gameflows-auth-shell{display:block;min-height:100dvh;background:var(--gf-bg)}
+.gameflows-auth-shell .app-sidebar,.gameflows-auth-shell .mobile-nav,.gameflows-auth-shell .page-heading{display:none!important}
+.gameflows-auth-shell .shell-content{min-height:100dvh}
+.gameflows-auth-shell .shell-topbar{position:sticky;z-index:30;top:0;display:flex;height:67px;justify-content:space-between;gap:12px;padding:0 clamp(14px,4vw,48px);border-bottom:1px solid #b9af9c;background:#f4f0e6f2;backdrop-filter:blur(10px)}
+.gameflows-auth-shell .student-chip{gap:8px}.gameflows-auth-shell .student-chip small{color:#6d6a60}.gameflows-auth-shell .student-chip strong{color:var(--gf-ink)}.gameflows-auth-shell .student-avatar{background:var(--gf-teal);color:#f8f5ec}
+.gameflows-auth-shell .shell-main{width:100%;max-width:none;margin:0;padding:0 0 50px}
+.gameflows-auth-shell .text-button{color:var(--gf-teal-dark)}
+.gameflows-return-link{display:inline-flex;align-items:center;gap:8px;color:var(--gf-teal-dark);font-size:12px;font-weight:800;text-decoration:none}.gameflows-return-link:hover{text-decoration:underline}.gameflows-return-link>span{font-size:20px}
+.gameflows-shell-brand{display:grid;gap:2px;margin-right:auto;margin-left:clamp(8px,3vw,38px)}
+.gameflows-shell-brand>span{color:var(--gf-muted);font:700 8px/1.2 ui-monospace,Consolas,monospace;letter-spacing:.11em}
+.gameflows-shell-brand>strong{color:var(--gf-ink);font:700 16px/1.2 Georgia,'Times New Roman',serif;letter-spacing:-.02em}
+.gameflows-shell-brand i{color:var(--gf-teal);font-style:normal}
+.gameflows-teacher-frame{min-height:100dvh;background:var(--gf-bg)}
+.gameflows-teacher-masthead{position:sticky;z-index:30;top:0;display:flex;align-items:center;min-height:67px;gap:12px;padding:8px clamp(14px,4vw,48px);border-bottom:1px solid #b9af9c;background:#f4f0e6f2;backdrop-filter:blur(10px)}
+.gameflows-operator-label{margin-left:auto;color:var(--gf-muted);font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.gameflows-page{position:relative;isolation:isolate;min-height:calc(100dvh - 67px);padding:clamp(16px,3.5vw,38px) clamp(13px,4vw,48px) 54px;background-color:var(--gf-bg);background-image:radial-gradient(ellipse at 94% 0,#d6cdbb6b 0,transparent 29%);color:var(--gf-ink);font-family:Arial,Helvetica,sans-serif}
+.gameflows-page:before,.gameflows-app-shell:before{display:none}
+.gameflows-page .gameflows-wrap{width:min(1120px,100%)}
+.gameflows-page .gameflows-top{margin-bottom:12px}.gameflows-page .gameflows-top a{color:var(--gf-teal);font-weight:700}
+.gameflows-page .gameflows-brand,.gameflows-app-shell .gameflows-brand{width:max-content;padding:5px 8px;border:1px solid #bcb39f;border-radius:2px;background:#eeeadf;color:var(--gf-teal-dark);font:700 8px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em;box-shadow:none}
+.gameflows-page .section-tag,.gameflows-app-shell .section-tag{color:var(--gf-teal);font:700 9px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.gameflows-page h1,.gameflows-page h2,.gameflows-page h3,.gameflows-page h4{font-family:Georgia,'Times New Roman',serif;letter-spacing:-.02em}
+.gameflows-page .gameflows-hero,.gameflows-app-shell .gameflows-hero{overflow:hidden;border:1px solid #504f47;border-radius:3px;background:var(--gf-teal-dark);box-shadow:3px 4px 0 #bcb39f;animation:none}
+.gameflows-page .gameflows-hero:before,.gameflows-page .gameflows-hero:after,.gameflows-app-shell .gameflows-hero:before,.gameflows-app-shell .gameflows-hero:after{display:none}
+.gameflows-page .gameflows-hero h1,.gameflows-app-shell .gameflows-hero h1{color:#f7f2e5;font:700 clamp(29px,5vw,46px)/1.02 Georgia,'Times New Roman',serif;text-shadow:none}
+.gameflows-page .gameflows-hero h1 span,.gameflows-app-shell .gameflows-hero h1 span{color:#d6c68e}
+.gameflows-page .gameflows-hero p,.gameflows-app-shell .gameflows-hero p{color:#e3e0d2;font-size:13px;line-height:1.7}
+.gameflows-page .gameflows-hero-meta span,.gameflows-app-shell .gameflows-hero-meta span{border:1px solid #80928a;border-radius:2px;background:#23483f;color:#f1eee4}
+.gameflows-page .gameflows-section,.gameflows-app-shell .gameflows-section{margin-top:14px;padding:clamp(15px,2.4vw,23px);border:1px solid var(--gf-line);border-radius:3px;background:var(--gf-paper);box-shadow:2px 3px 0 #cfc7b7;animation:none;backdrop-filter:none;color:var(--gf-ink)}
+.gameflows-page .gameflows-section-heading h2,.gameflows-page .gameflows-section-heading h3,.gameflows-app-shell .gameflows-section-heading h2,.gameflows-app-shell .gameflows-section-heading h3{color:var(--gf-ink);font-family:Georgia,'Times New Roman',serif}
+.gameflows-page .gameflows-section-heading p,.gameflows-app-shell .gameflows-section-heading p{color:var(--gf-muted)}
+.gameflows-page .gameflows-case-grid{grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:10px}
+.gameflows-page .gameflows-case-card,.gameflows-app-shell .gameflows-case-card{border:1px solid var(--gf-line);border-radius:3px;background:var(--gf-raised);box-shadow:none;transition:background .15s,border-color .15s}
+.gameflows-page .gameflows-case-card:hover,.gameflows-app-shell .gameflows-case-card:hover{transform:none;border-color:var(--gf-teal);background:#fffef9;box-shadow:2px 3px 0 #d7cbb5}
+.gameflows-page .gameflows-case-card:before,.gameflows-app-shell .gameflows-case-card:before{display:none}
+.gameflows-page .gameflows-case-card h3,.gameflows-app-shell .gameflows-case-card h3{color:var(--gf-ink)}
+.gameflows-page .gameflows-case-card p,.gameflows-app-shell .gameflows-case-card p{color:var(--gf-muted)}
+.gameflows-page .gameflows-case-meta span,.gameflows-app-shell .gameflows-case-meta span{border:1px solid #ddd6c8;border-radius:2px;background:#f0ece2;color:var(--gf-muted)}
+.gameflows-page .gameflows-status,.gameflows-app-shell .gameflows-status{border:1px solid #c9b98d;border-radius:2px;background:#eee7d5;color:#604b20;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.gameflows-page .gameflows-status.running,.gameflows-app-shell .gameflows-status.running{border-color:#91a68d;background:#e5ece1;color:#325638}
+.gameflows-page .gameflows-status.paused,.gameflows-app-shell .gameflows-status.paused{border-color:#d0aa68;background:#f4e8d2;color:#774814}
+.gameflows-page .gameflows-status.completed,.gameflows-app-shell .gameflows-status.completed{border-color:#a8b3ac;background:#e5e9e4;color:#3d5045}
+.gameflows-page .gameflows-status.ended,.gameflows-app-shell .gameflows-status.ended{border-color:#d3a49a;background:#f3e4df;color:#7c382d}
+.gameflows-page .gameflows-empty,.gameflows-app-shell .gameflows-empty{border-color:#bdb4a3;border-radius:3px;background:#f3efe5;color:var(--gf-muted)}
+.gameflows-page .gameflows-empty h3,.gameflows-app-shell .gameflows-empty h3{color:var(--gf-ink)}
+.gameflows-page .gameflows-notice,.gameflows-app-shell .gameflows-notice{border-color:#d5c48f;border-radius:3px;background:#f6eed9;color:#654c17}
+.gameflows-page .gameflows-notice.error,.gameflows-app-shell .gameflows-notice.error{border-color:#d5a79b;background:#f6e6e1;color:#853c30}
+.gameflows-page .gameflows-notice.success,.gameflows-app-shell .gameflows-notice.success{border-color:#a9b99f;background:#e8eee2;color:#35583b}
+.gameflows-page .gameflows-field,.gameflows-app-shell .gameflows-field{color:var(--gf-ink)}
+.gameflows-page .gameflows-field input,.gameflows-page .gameflows-field textarea,.gameflows-page .gameflows-field select,.gameflows-app-shell .gameflows-field input,.gameflows-app-shell .gameflows-field textarea,.gameflows-app-shell .gameflows-field select{border:1px solid #bcb4a5;border-radius:3px;background:#fffef9;color:var(--gf-ink);box-shadow:none}
+.gameflows-page .gameflows-field input:focus,.gameflows-page .gameflows-field textarea:focus,.gameflows-page .gameflows-field select:focus,.gameflows-app-shell .gameflows-field input:focus,.gameflows-app-shell .gameflows-field textarea:focus,.gameflows-app-shell .gameflows-field select:focus{outline:2px solid #42766a;outline-offset:2px;border-color:#42766a}
+.gameflows-page .gameflows-field small,.gameflows-app-shell .gameflows-field small{color:#67675e}
+.gameflows-page .gameflows-gate-editor,.gameflows-app-shell .gameflows-gate-editor{border-color:#c8c0b1;border-radius:3px;background:#fffdf6}
+.gameflows-page .gameflows-gate-editor>summary,.gameflows-app-shell .gameflows-gate-editor>summary{background:#eeeade;color:var(--gf-ink)}
+.gameflows-page .gameflows-gate-editor>summary small,.gameflows-app-shell .gameflows-gate-editor>summary small{color:var(--gf-muted)}
+.gameflows-page .gameflows-type-help,.gameflows-app-shell .gameflows-type-help{border-left-color:var(--gf-amber);border-radius:0;background:#f2ead7;color:#62502f}
+.gameflows-page .gameflows-stat,.gameflows-app-shell .gameflows-stat{border-color:var(--gf-line);border-radius:3px;background:#f4f0e7;color:var(--gf-ink)}
+.gameflows-page .gameflows-stat strong,.gameflows-app-shell .gameflows-stat strong{color:var(--gf-teal)}
+.gameflows-page .gameflows-stat span,.gameflows-app-shell .gameflows-stat span{color:var(--gf-muted)}
+.gameflows-page .gameflows-participant,.gameflows-app-shell .gameflows-participant{border-color:var(--gf-line);border-radius:3px;background:#fffdf6}
+.gameflows-page .gameflows-avatar,.gameflows-app-shell .gameflows-avatar{border:1px solid #a9b4a8;border-radius:2px;background:#e4e9df;color:var(--gf-teal-dark)}
+.gameflows-page .gameflows-participant-copy strong,.gameflows-app-shell .gameflows-participant-copy strong{color:var(--gf-ink)}
+.gameflows-page .gameflows-participant-copy small,.gameflows-app-shell .gameflows-participant-copy small{color:var(--gf-muted)}
+.gameflows-page .gameflows-xp,.gameflows-app-shell .gameflows-xp{color:#805124}
+.gameflows-page .gameflows-ranking-row{border:1px solid #ded7ca;border-radius:2px;background:#f3efe5}.gameflows-page .gameflows-ranking-row:before{color:var(--gf-teal)}
+.gameflows-page .gameflows-investigation{grid-template-columns:minmax(0,1fr);gap:10px}
+.gameflows-page .gameflows-gate-card{max-width:1000px;border-color:#c6bdad;border-radius:3px;background:var(--gf-paper);box-shadow:3px 4px 0 #d2c8b6}
+.gameflows-page .gameflows-gate-card:before{height:3px;background:var(--gf-teal)}
+.gameflows-page .gameflows-gate-card h2{color:var(--gf-ink);font-family:Georgia,'Times New Roman',serif}
+.gameflows-page .gameflows-gate-card>p{color:var(--gf-muted)}
+.gameflows-page .gameflows-gate-question{border-color:#c8c0b1;border-radius:2px;background:#eeeade;color:var(--gf-ink)}
+.gameflows-page .gameflows-evidence-card{border-color:#cfc6b5;border-radius:2px;background:#f0ecdf;color:var(--gf-ink)}
+.gameflows-page .gameflows-evidence-card span{color:#504f47}
+.gameflows-page .gameflows-option{border-color:#c9c1b2;border-radius:2px;background:#fffdf7;color:var(--gf-ink)}
+.gameflows-page .gameflows-option:has(input:checked){border-color:#668579;background:#e7eee6}
+.gameflows-page .gameflows-answer-item{color:var(--gf-ink)}
+.gameflows-page .gameflows-answer-item input,.gameflows-page .gameflows-answer-item textarea,.gameflows-page .gameflows-answer-input{border-color:#bcb4a5;border-radius:2px;background:#fffef9;color:var(--gf-ink)}
+.gameflows-page .gameflows-sequence-row{border-color:#c9c1b2;border-radius:2px;background:#fffdf7;color:var(--gf-ink)}
+.gameflows-page .gameflows-sequence-row button{border-color:#bcb4a5;border-radius:2px;background:#eeeade;color:var(--gf-ink)}
+.gameflows-page .button-primary,.gameflows-page .button-secondary{min-height:39px;border-radius:2px;font-weight:750;box-shadow:none}
+.gameflows-page .button-primary{border-color:var(--gf-teal-dark);background:var(--gf-teal-dark);color:#fffdf7}
+.gameflows-page .button-primary:hover{background:#225b50}
+.gameflows-page .button-secondary{border-color:#aaa18e;background:#eeeade;color:#34342e}
+.gameflows-page button:focus-visible,.gameflows-page a:focus-visible,.gameflows-page summary:focus-visible,.gameflows-auth-shell button:focus-visible,.gameflows-auth-shell a:focus-visible{outline:3px solid #a94e2d;outline-offset:3px}
+.gameflows-home-heading{display:flex;align-items:center;justify-content:space-between;min-height:170px;gap:24px;padding:15px 0 20px}
+.gameflows-home-heading h1,.gameflows-teacher-page-heading h1{margin:8px 0 5px;color:var(--gf-ink);font:700 clamp(29px,4vw,42px)/1.05 Georgia,'Times New Roman',serif}
+.gameflows-home-heading p{max-width:620px;margin:0;color:var(--gf-muted);font-size:13px;line-height:1.7}
+.gameflows-home-desk{position:relative;display:grid;place-items:center;width:145px;height:100px;flex:none;border:7px solid #615c4f;border-bottom-width:14px;border-radius:8px 8px 4px 4px;background:#244a41;box-shadow:9px 15px 0 -8px #8a7b5c}
+.gameflows-home-desk:after{position:absolute;right:42px;bottom:-25px;left:42px;height:10px;background:#77705f;content:""}
+.gameflows-home-desk span{color:#d1cead;font:800 32px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.gameflows-home-desk i{position:absolute;right:-25px;bottom:-7px;padding:5px;border:1px solid #b5a985;background:#e9e0c9;color:#4b483e;font:700 6px/1.35 ui-monospace,Consolas,monospace;font-style:normal;transform:rotate(5deg)}
+.gameflows-file-tabs{display:flex;gap:4px;margin:0 0 12px;border-bottom:1px solid #bdb4a3}
+.gameflows-file-tabs button{display:flex;align-items:center;gap:9px;min-height:39px;padding:7px 12px;border:1px solid transparent;border-bottom:0;border-radius:3px 3px 0 0;background:transparent;color:var(--gf-muted);font-size:11px;font-weight:800;cursor:pointer}
+.gameflows-file-tabs button small{display:grid;place-items:center;min-width:20px;height:19px;padding:0 5px;border-radius:10px;background:#e1dbcf;color:#4d4c43;font:700 9px ui-monospace,Consolas,monospace}
+.gameflows-file-tabs button.is-active{border-color:#bdb4a3;background:var(--gf-paper);color:var(--gf-teal-dark)}
+.gameflows-file-tabs button.is-active small{background:var(--gf-teal);color:white}
+.gameflows-case-file-list{display:grid;gap:7px}
+.gameflows-case-file-row{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;gap:13px;padding:12px;border:1px solid #cec6b7;border-radius:3px;background:#fffdf6}
+.gameflows-case-file-row.compact{background:#f1ede3}
+.gameflows-floppy-icon{display:grid;place-items:end center;width:42px;height:42px;padding:0 0 5px;border:2px solid #36594e;border-radius:3px;background:linear-gradient(90deg,#668073 0 13%,#3c6557 13% 88%,#a79a75 88%);box-shadow:inset 0 0 0 4px #e3dfcd}
+.gameflows-floppy-icon span{padding:2px 5px;background:#f1ead6;color:#4c4b41;font:700 8px ui-monospace,Consolas,monospace}
+.gameflows-floppy-icon.muted{border-color:#938b7b;background:linear-gradient(90deg,#a5a08f 0 13%,#858575 13% 88%,#c0b69c 88%)}
+.gameflows-case-file-copy{min-width:0}.gameflows-case-file-copy h3{margin:5px 0 3px;color:var(--gf-ink);font:700 18px/1.2 Georgia,'Times New Roman',serif}.gameflows-case-file-copy p{margin:0;color:var(--gf-muted);font-size:11px;line-height:1.55}.gameflows-case-file-line{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.gameflows-case-file-line small{color:var(--gf-muted);font-size:9px}.gameflows-case-file-copy .gameflows-case-meta{margin:6px 0 0}.gameflows-case-file-action{display:flex;justify-content:flex-end}
+.gameflows-class-ranking{margin-top:18px}.gameflows-class-ranking h3{margin:0 0 8px;color:var(--gf-teal-dark);font:700 15px Georgia,'Times New Roman',serif}
+.gameflows-teacher-page-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 12px;padding:7px 0 14px;border-bottom:1px solid #c5bcac}
+.gameflows-teacher-page-heading h1{font-size:clamp(24px,3vw,33px)}
+.gameflows-teacher-page .gameflows-section[hidden]{display:none!important}
+.gameflows-teacher-page .gameflows-case-grid{grid-template-columns:1fr;gap:7px}
+.gameflows-teacher-page .gameflows-case-card{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 14px;padding:13px 15px}
+.gameflows-teacher-page .gameflows-case-card>.gameflows-status,.gameflows-teacher-page .gameflows-case-card>h3,.gameflows-teacher-page .gameflows-case-card>p,.gameflows-teacher-page .gameflows-case-card>.gameflows-case-meta{grid-column:1}
+.gameflows-teacher-page .gameflows-case-card>.gameflows-session-actions{grid-column:2;grid-row:1/5;justify-content:flex-end}
+.gameflows-teacher-page .gameflows-case-card>h3{margin:0}.gameflows-teacher-page .gameflows-case-card>p{margin:0}.gameflows-teacher-page .gameflows-case-card>.gameflows-case-meta{margin:2px 0 0}
+.gameflows-teacher-page .gameflows-session-toolbar h2{margin:4px 0;font:700 25px Georgia,'Times New Roman',serif}
+.gameflows-teacher-page .gameflows-editor-grid>section{min-width:0}
+.gameflows-audit-list{display:grid;gap:5px}.gameflows-audit-row{display:flex;justify-content:space-between;gap:12px;margin:0;padding:8px 10px;border-bottom:1px solid #e1dacd;color:var(--gf-muted);font-size:10px;line-height:1.5}.gameflows-audit-row strong{color:var(--gf-ink)}.gameflows-audit-row time{flex:none;color:#777366;font-size:9px}
+.gameflows-cafe-release-form{margin:10px 0;padding:11px;border:1px solid #c7b894;background:#f4eddd}
+.gameflows-page .gameflows-waiting-terminal{overflow:hidden;margin-top:14px;border:1px solid #756e5d;border-radius:3px;background:#e4ddca;box-shadow:3px 4px 0 #c4baa6}
+.gameflows-terminal-screen{padding:clamp(19px,4vw,34px);background:#203f38;color:#f4f0df}
+.gameflows-terminal-screen>span{color:#c6c59e;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.12em}
+.gameflows-terminal-screen h1{max-width:650px;margin:15px 0 8px;font:700 clamp(24px,4.2vw,39px)/1.1 Georgia,'Times New Roman',serif}
+.gameflows-terminal-screen p{margin:0;color:#d9dfd2;font-size:12px;line-height:1.65}
+.gameflows-terminal-screen>strong{display:flex;align-items:center;gap:8px;margin-top:20px;color:#d6d0a5;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.gameflows-terminal-screen>strong i{width:8px;height:8px;border-radius:50%;background:#b7bb73}
+.gameflows-terminal-meta{display:flex;gap:15px;justify-content:space-between;padding:12px 16px;color:#4f4c42;font-size:10px;line-height:1.5}.gameflows-terminal-meta b{color:var(--gf-teal-dark);font:700 15px Georgia,'Times New Roman',serif}
+.gameflows-scene-rail{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #c9c1b2}
+.gameflows-scene-rail>span{display:flex;align-items:center;gap:10px;min-width:0}.gameflows-scene-rail>span>i{display:grid;place-items:center;width:36px;height:36px;border:1px solid #aaa18f;background:#f3efe5;color:var(--gf-teal);font-style:normal;font-size:18px}
+.gameflows-scene-rail small,.gameflows-scene-rail strong{display:block}.gameflows-scene-rail small{color:var(--gf-muted);font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.1em}.gameflows-scene-rail strong{max-width:55vw;overflow:hidden;color:var(--gf-ink);font:700 12px Georgia,'Times New Roman',serif;text-overflow:ellipsis;white-space:nowrap;text-transform:capitalize}
+.gameflows-dossier-trigger{display:flex;align-items:center;gap:8px;min-height:37px;padding:6px 10px;border:1px solid #9e9787;border-radius:2px;background:#eee9dc;color:#3b4941;font-size:10px;font-weight:800;cursor:pointer}
+.gameflows-dossier-trigger>b{display:grid;place-items:center;min-width:20px;height:20px;border-radius:2px;background:#d8d3c4;color:#3d463f;font:700 9px ui-monospace,Consolas,monospace}
+.gameflows-dossier-dialog{width:min(680px,calc(100vw - 24px));max-width:680px;max-height:min(84dvh,850px);padding:0;border:1px solid #857c68;border-radius:3px;background:#f7f3e8;color:var(--gf-ink);box-shadow:0 20px 70px #201c1580}
+.gameflows-dossier-dialog::backdrop{background:#201c1578;backdrop-filter:blur(2px)}
+.gameflows-dossier-dialog-inner{display:grid;gap:12px;overflow:auto;max-height:inherit;padding:clamp(14px,3vw,24px)}
+.gameflows-dossier-dialog header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding-bottom:10px;border-bottom:1px solid #d2c8b6}
+.gameflows-dossier-dialog header h2{margin:5px 0 0;font:700 25px Georgia,'Times New Roman',serif}
+.gameflows-dossier-dialog section{padding:12px;border:1px solid #d5ccbb;background:#fffdf6}
+.gameflows-dossier-dialog h3{margin:0 0 6px;color:var(--gf-teal-dark);font:700 15px Georgia,'Times New Roman',serif}
+.gameflows-dossier-dialog p,.gameflows-dossier-dialog li{color:#56554c;font-size:11px;line-height:1.65;white-space:pre-wrap}
+.gameflows-dossier-dialog ul,.gameflows-dossier-dialog ol{display:grid;gap:6px;margin:0;padding-left:20px}
+.gameflows-published-score{display:flex;gap:8px;align-items:baseline}.gameflows-published-score strong{color:var(--gf-teal);font:700 20px Georgia,'Times New Roman',serif}.gameflows-published-score span{color:var(--gf-muted);font-size:9px}
+.gameflows-cafe-plus{display:grid;grid-template-columns:130px minmax(0,1fr);align-items:center;gap:16px;margin-top:17px;padding:13px;border:1px solid #b5a381;background:#f0eadc}
+.gameflows-cafe-machine{position:relative;display:grid;justify-items:center;gap:5px;width:112px;min-height:110px;padding:9px 8px 10px;border:3px solid #635c4d;border-radius:14px 14px 5px 5px;background:linear-gradient(90deg,#b8a67e,#d0c09a 14%,#b9aa87 87%,#8f8268);box-shadow:inset 0 0 0 4px #e5dcc3}
+.gameflows-cafe-machine:before{position:absolute;top:8px;left:50%;width:38px;height:26px;border:2px solid #6a6a57;border-radius:3px;background:#314b40;content:"";transform:translateX(-50%)}
+.gameflows-cafe-machine-brand{z-index:1;margin-top:1px;color:#eee4c7;font:700 6px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+.gameflows-cafe-machine-display{margin-top:25px;color:#334f41;font:700 7px ui-monospace,Consolas,monospace;letter-spacing:.05em}
+.gameflows-cafe-cup{display:grid;place-items:center;width:29px;height:21px;border:1px solid #83765d;border-radius:2px 2px 6px 6px;background:#f5f0e3;color:#774b2f;font-size:11px}
+.gameflows-cafe-machine-light{position:absolute;top:9px;right:9px;width:5px;height:5px;border-radius:50%;background:#738354}
+.gameflows-cafe-copy h3{margin:4px 0;color:var(--gf-ink);font:700 17px Georgia,'Times New Roman',serif}.gameflows-cafe-copy p{margin:0 0 8px;color:var(--gf-muted);font-size:10px;line-height:1.5}.gameflows-cafe-copy .gameflows-cafe-error{color:#853c30}
+.gameflows-cafe-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.gameflows-cafe-actions>span{color:var(--gf-teal-dark);font-size:10px;font-weight:750}
+.gameflows-cafe-plus.is-preparing .gameflows-cafe-machine-light{animation:gf-cafe-light .5s ease-in-out infinite alternate}.gameflows-cafe-plus.is-preparing .gameflows-cafe-cup{animation:gf-cafe-pour .9s ease-in-out both}
+.gameflows-cafe-plus-note{display:grid;gap:6px;margin-top:17px;padding:14px 16px;border:1px solid #a8b2a0;border-left:4px solid var(--gf-teal);background:#e9eee4;color:var(--gf-ink)}
+.gameflows-cafe-plus-stamp{width:max-content;padding:3px 6px;border:1px solid #8c9a88;color:var(--gf-teal-dark);font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.gameflows-cafe-plus-note>strong{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font:700 15px Georgia,'Times New Roman',serif}.gameflows-cafe-plus-note p{margin:0;color:#45483f;font-size:12px;line-height:1.65;white-space:pre-wrap}
+@keyframes gf-cafe-light{to{background:#e5a348}}
+@keyframes gf-cafe-pour{0%{transform:translateY(-5px)}55%{transform:translateY(1px)}100%{transform:translateY(0)}}
+/* Override the Cipher scene's older neon surfaces with the same paper-and-terminal material. */
+.gameflows-page .gameflows-cipher-station{color:var(--gf-ink)}
+.gameflows-page .gameflows-cipher-device,.gameflows-page .gameflows-cipher-case-tag,.gameflows-page .gameflows-cipher-case-card,.gameflows-page .gameflows-cipher-clue,.gameflows-page .gameflows-cipher-hypothesis,.gameflows-page .gameflows-cipher-side-card,.gameflows-page .gameflows-cipher-preview,.gameflows-page .gameflows-cipher-clue-form,.gameflows-page .gameflows-cipher-live-preview{border-color:#c7bdab!important;border-radius:3px!important;background:#f2eee3!important;box-shadow:none!important;color:var(--gf-ink)!important}
+.gameflows-page .gameflows-cipher-device h3,.gameflows-page .gameflows-cipher-case-tag strong,.gameflows-page .gameflows-cipher-clue>summary strong,.gameflows-page .gameflows-cipher-side-card>strong,.gameflows-page .gameflows-cipher-answer h3{color:var(--gf-teal-dark)!important}
+.gameflows-page .gameflows-cipher-device p,.gameflows-page .gameflows-cipher-case-card p,.gameflows-page .gameflows-cipher-clue-body p,.gameflows-page .gameflows-cipher-side-card>p,.gameflows-page .gameflows-cipher-answer>p,.gameflows-page .gameflows-cipher-live-preview>summary span,.gameflows-page .gameflows-cipher-live-preview>p{color:#57564d!important}
+.gameflows-page .gameflows-cipher-preview>span,.gameflows-page .gameflows-cipher-case-tag span,.gameflows-page .gameflows-cipher-progress span{color:#69675c!important}
+.gameflows-page .gameflows-cipher-preview>code,.gameflows-page .gameflows-cipher-map-grid label>span:first-child{color:var(--gf-teal-dark)!important}
+.gameflows-page .gameflows-cipher-clue-mapping-list span,.gameflows-page .gameflows-cipher-map-grid label,.gameflows-page .gameflows-cipher-answer input,.gameflows-page .gameflows-cipher-map-grid select{border-color:#bcb4a5!important;border-radius:2px!important;background:#fffdf7!important;color:var(--gf-ink)!important}
+.gameflows-page .gameflows-cipher-clue>summary span,.gameflows-page .gameflows-cipher-live-preview>summary{color:#735625!important}
+.gameflows-page .gameflows-cipher-answer .button{border-color:var(--gf-teal-dark)!important;border-radius:2px!important;background:var(--gf-teal-dark)!important;color:#fffdf7!important}
+.gameflows-page .gameflows-cipher-hint{border-left-color:#aa702d!important;border-radius:0!important;background:#f2ead7!important}.gameflows-page .gameflows-cipher-hint>span{color:#755222!important}.gameflows-page .gameflows-cipher-hint p{color:#504739!important}
+@media(max-width:760px){.gameflows-home-heading{min-height:135px}.gameflows-home-desk{width:105px;height:78px}.gameflows-investigation{grid-template-columns:1fr}.gameflows-case-file-row{grid-template-columns:40px minmax(0,1fr);gap:10px}.gameflows-case-file-action{grid-column:2;justify-content:flex-start}.gameflows-case-file-action .button{width:100%}.gameflows-terminal-meta{flex-direction:column;gap:7px}.gameflows-cafe-plus{grid-template-columns:95px minmax(0,1fr)}.gameflows-cafe-machine{transform:scale(.86);transform-origin:left center}.gameflows-teacher-page .gameflows-case-card{grid-template-columns:minmax(0,1fr)}.gameflows-teacher-page .gameflows-case-card>.gameflows-session-actions{grid-column:1;grid-row:auto;justify-content:flex-start}}
+@media(max-width:560px){.gameflows-auth-shell .shell-topbar,.gameflows-teacher-masthead{height:auto;min-height:60px;flex-wrap:wrap;justify-content:space-between;padding:7px 12px}.gameflows-auth-shell .gameflows-shell-brand,.gameflows-teacher-masthead .gameflows-shell-brand{order:-1;width:100%;margin:0}.gameflows-return-link{font-size:10px}.gameflows-operator-label{font-size:7px}.gameflows-page{padding:11px 10px 34px}.gameflows-home-heading{min-height:115px;gap:10px;padding-top:5px}.gameflows-home-heading h1{font-size:28px}.gameflows-home-heading p{font-size:11px}.gameflows-home-desk{width:76px;height:61px;border-width:5px;border-bottom-width:10px}.gameflows-home-desk span{font-size:23px}.gameflows-home-desk i{right:-14px;font-size:5px}.gameflows-file-tabs button{flex:1;justify-content:center;padding-inline:6px}.gameflows-section-heading{align-items:flex-start}.gameflows-section-heading>.button{flex:none}.gameflows-case-file-row{padding:9px}.gameflows-case-file-copy h3{font-size:16px}.gameflows-case-file-line{gap:5px}.gameflows-scene-rail{align-items:flex-start}.gameflows-scene-rail strong{max-width:42vw;font-size:10px}.gameflows-dossier-trigger{gap:5px;padding:5px 7px;font-size:9px}.gameflows-cafe-plus{grid-template-columns:1fr;gap:8px}.gameflows-cafe-machine{width:100%;min-height:76px;grid-template-columns:1fr auto;justify-items:start;padding:7px 12px;border-radius:5px;transform:none}.gameflows-cafe-machine:before{top:7px;left:12px;width:32px;height:20px;transform:none}.gameflows-cafe-machine-brand{margin-top:1px}.gameflows-cafe-machine-display{margin:0 0 0 39px}.gameflows-cafe-cup{grid-row:1/3;grid-column:2}.gameflows-cafe-machine-light{top:9px;right:9px}.gameflows-audit-row{flex-direction:column;gap:2px}.gameflows-session-toolbar{align-items:flex-start}.gameflows-session-actions{width:100%}}
+@media(prefers-reduced-motion:reduce){.gameflows-page *, .gameflows-page *::before,.gameflows-page *::after,.gameflows-auth-shell *,.gameflows-teacher-frame *{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
 /* GameFlows DCE 2.0 · Neon Noir visual system */
 .gameflows-page,.gameflows-app-shell{--gf-bg:#070b17;--gf-panel:#10182b;--gf-panel-raised:#141f36;--gf-line:#273653;--gf-ink:#edf4ff;--gf-muted:#a4b2ca;--gf-cyan:#54e5f2;--gf-magenta:#ff5bd6;--gf-amber:#ffc66e;--gf-green:#77efb0;--gf-red:#ff7e8b;color:var(--gf-ink);font-family:Inter,Manrope,system-ui,sans-serif}
 .gameflows-page{position:relative;isolation:isolate;min-height:100vh;padding:clamp(16px,3vw,32px) clamp(13px,4vw,54px) 54px;background:radial-gradient(ellipse at 14% -8%,#103852 0,transparent 34%),radial-gradient(ellipse at 95% 18%,#37113c80 0,transparent 31%),var(--gf-bg)}
@@ -129,3 +300,83 @@
 @media(max-width:780px){.gameflows-page .gameflows-investigation,.gameflows-app-shell .gameflows-investigation{grid-template-columns:1fr}.gameflows-page .gameflows-result-row,.gameflows-app-shell .gameflows-result-row{grid-template-columns:35px minmax(0,1fr)}.gameflows-page .gameflows-result-adjust,.gameflows-app-shell .gameflows-result-adjust{grid-column:1/-1;grid-template-columns:1fr 1fr}.gameflows-page .gameflows-review-panel .gameflows-section-heading,.gameflows-app-shell .gameflows-review-panel .gameflows-section-heading{align-items:flex-start;flex-direction:column}}
 @media(max-width:560px){.gameflows-app-shell{margin:0 -13px;padding:15px 13px 34px}.gameflows-page .gameflows-result-adjust,.gameflows-app-shell .gameflows-result-adjust{grid-template-columns:1fr}.gameflows-page .gameflows-result-adjust button,.gameflows-app-shell .gameflows-result-adjust button{width:100%}.gameflows-page .gameflows-editor-actions,.gameflows-app-shell .gameflows-editor-actions{align-items:stretch}.gameflows-page .gameflows-review-panel .gameflows-section-heading>button,.gameflows-app-shell .gameflows-review-panel .gameflows-section-heading>button{width:100%}}
 @media(prefers-reduced-motion:reduce){.gameflows-page *, .gameflows-page *::before,.gameflows-page *::after,.gameflows-app-shell *, .gameflows-app-shell *::before,.gameflows-app-shell *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Gate 04 — estação investigativa DCE, inspirada em arquivos e terminais dos anos 80. */
+.gameflows-page .gameflows-gate-card-cipher{border-color:#285268;background:radial-gradient(ellipse at 18% 0%,#102a3b 0%,#0b1725 46%,#08111b 100%);color:#e5edf3;box-shadow:0 18px 48px #02060c80,inset 0 1px #8cf5fa12}
+.gameflows-page .gameflows-gate-card-cipher:before{height:3px;background:linear-gradient(90deg,#48eff3,#f26cb5 53%,#ffbd56)}
+.gameflows-page .gameflows-gate-card-cipher>h2{color:#f3f2e9;font-family:ui-monospace,Consolas,monospace;letter-spacing:.025em}
+.gameflows-page .gameflows-gate-card-cipher>.section-tag{color:#67e5e8}
+.gameflows-page .gameflows-gate-card-cipher .gameflows-variant-badge{border-color:#74476e;background:#321d36;color:#ffc0d8}
+.gameflows-page .gameflows-gate-card-cipher .gameflows-cipher-station{display:grid;gap:18px;margin-top:15px}
+.gameflows-page .gameflows-cipher-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;padding:3px 0 15px;border-bottom:1px solid #b8d4df22}
+.gameflows-page .gameflows-cipher-header p{max-width:680px;margin:8px 0 0;color:#b4c6d1;font-size:12px;line-height:1.7}
+.gameflows-page .gameflows-cipher-kicker,.gameflows-page .gameflows-cipher-clues-heading>div>span,.gameflows-page .gameflows-cipher-side-card>span,.gameflows-page .gameflows-cipher-hint>span{color:#64e8ed;font:800 9px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.13em}
+.gameflows-page .gameflows-cipher-case-tag{display:grid;gap:5px;min-width:128px;padding:9px 11px;border:1px solid #65dfe455;border-radius:7px;background:#07121c;color:#ecf8f5;text-align:right}
+.gameflows-page .gameflows-cipher-case-tag strong{color:#ffc56a;font:800 15px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+.gameflows-page .gameflows-cipher-case-tag span,.gameflows-page .gameflows-cipher-variant{color:#89a2b3;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.08em}
+.gameflows-page .gameflows-cipher-variant{margin:-8px 0 0;color:#f38ebd}
+.gameflows-page .gameflows-cipher-progress{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.gameflows-page .gameflows-cipher-progress span{padding:7px 5px;border:1px solid #294154;border-radius:4px;background:#0a1521;color:#8097a6;font:700 8px/1.3 ui-monospace,Consolas,monospace;text-align:center;letter-spacing:.03em}
+.gameflows-page .gameflows-cipher-progress span.done{border-color:#37bec6;color:#71edf0;box-shadow:inset 0 0 14px #27c9d20c}
+.gameflows-page .gameflows-cipher-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(230px,.75fr);gap:14px;align-items:start}
+.gameflows-page .gameflows-cipher-main,.gameflows-page .gameflows-cipher-side{display:grid;gap:12px;min-width:0}
+.gameflows-page .gameflows-cipher-document{display:grid;gap:11px;width:100%;padding:clamp(14px,3vw,22px);border:1px solid #b3925d77;border-left:3px solid #ffbd56;border-radius:4px;background:linear-gradient(145deg,#201f25,#151922 68%,#101923);color:#f3e8d0;text-align:left;cursor:pointer;box-shadow:0 8px 22px #0005;transition:border-color .18s,transform .18s}
+.gameflows-page .gameflows-cipher-document:hover,.gameflows-page .gameflows-cipher-document.is-open{border-color:#ffd07e;transform:translateY(-1px)}
+.gameflows-page .gameflows-cipher-doc-top{display:flex;justify-content:space-between;gap:9px;flex-wrap:wrap;color:#e9a94d;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.gameflows-page .gameflows-cipher-document>strong{color:#d7c9aa;font:700 9px ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase}
+.gameflows-page .gameflows-cipher-document>code{display:block;overflow-wrap:anywhere;padding:clamp(14px,4vw,25px) 8px;border-block:1px dashed #c7a26745;color:#fff3d6;font:clamp(24px,5vw,43px)/1.35 ui-monospace,Consolas,monospace;text-align:center;letter-spacing:.12em;text-shadow:0 0 18px #ffcf7d4a}
+.gameflows-page .gameflows-cipher-document>span:last-child{color:#9daeb8;font-size:10px;line-height:1.5}
+.gameflows-page .gameflows-cipher-instruction{margin:-4px 0 0;padding:10px 12px;border-left:2px solid #e974ac;background:#191725;color:#d8cdd8;font-size:11px;line-height:1.6}
+.gameflows-page .gameflows-cipher-clues-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:9px}
+.gameflows-page .gameflows-cipher-clues-heading h3{margin:4px 0 0;color:#e7edf0;font-size:14px;letter-spacing:-.02em}
+.gameflows-page .gameflows-cipher-clues-heading>strong{color:#ffca70;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.06em;text-align:right}
+.gameflows-page .gameflows-cipher-clue-list{display:grid;gap:7px}
+.gameflows-page .gameflows-cipher-clue{overflow:hidden;border:1px solid #354b5d;border-radius:5px;background:#0c1925}
+.gameflows-page .gameflows-cipher-clue>summary{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:9px;padding:11px;cursor:pointer;list-style:none}
+.gameflows-page .gameflows-cipher-clue>summary::-webkit-details-marker{display:none}
+.gameflows-page .gameflows-cipher-clue>summary span{color:#f2b95f;font:700 8px ui-monospace,Consolas,monospace;white-space:nowrap}
+.gameflows-page .gameflows-cipher-clue>summary strong{color:#d9e3e8;font-size:10px}
+.gameflows-page .gameflows-cipher-clue>summary i{color:#81a4b7;font:700 8px ui-monospace,Consolas,monospace;font-style:normal}
+.gameflows-page .gameflows-cipher-clue[open]{border-color:#b78842}
+.gameflows-page .gameflows-cipher-clue-body{display:grid;gap:10px;padding:0 11px 12px}
+.gameflows-page .gameflows-cipher-clue-body p,.gameflows-page .gameflows-cipher-hypothesis>p{margin:0;color:#afbfca;font-size:10px;line-height:1.65;white-space:pre-wrap}
+.gameflows-page .gameflows-cipher-clue-mapping-list{display:flex;gap:6px;flex-wrap:wrap}
+.gameflows-page .gameflows-cipher-clue-mapping-list span{display:inline-flex;align-items:center;gap:6px;padding:5px 7px;border:1px solid #5f583f;border-radius:4px;background:#211f19;color:#f5c470;font:700 12px ui-monospace,Consolas,monospace}
+.gameflows-page .gameflows-cipher-clue-mapping-list i{color:#bf9c6a;font-style:normal}
+.gameflows-page .gameflows-cipher-clue-body .button{justify-self:start;min-height:33px;font-size:9px}
+.gameflows-page .gameflows-cipher-hypothesis{display:grid;gap:10px;padding:13px;border:1px solid #285061;border-radius:5px;background:#0a1722}
+.gameflows-page .gameflows-cipher-map-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(54px,1fr));gap:7px}
+.gameflows-page .gameflows-cipher-map-grid label{display:grid;justify-items:center;gap:5px;padding:8px 4px;border:1px solid #294354;border-radius:4px;background:#0e1e2a}
+.gameflows-page .gameflows-cipher-map-grid label>span:first-child{color:#83e7e8;font:700 19px/1.2 ui-monospace,Consolas,monospace}
+.gameflows-page .gameflows-cipher-map-grid select{width:100%;min-height:33px;border:1px solid #416174;border-radius:3px;background:#101d29;color:#f6ca7d;font:700 12px ui-monospace,Consolas,monospace;text-align:center}
+.gameflows-page .gameflows-cipher-map-grid select:focus-visible,.gameflows-page .gameflows-cipher-answer input:focus-visible{outline:2px solid #55e6ea;outline-offset:2px}
+.gameflows-page .gameflows-cipher-preview{display:grid;gap:7px;padding:10px;border:1px dashed #435367;border-radius:4px;background:#080f18}
+.gameflows-page .gameflows-cipher-preview>span{color:#849cab;font:700 8px ui-monospace,Consolas,monospace;letter-spacing:.1em}
+.gameflows-page .gameflows-cipher-preview>code{min-height:26px;overflow-wrap:anywhere;color:#8ef0dc;font:clamp(16px,3vw,23px)/1.5 ui-monospace,Consolas,monospace;letter-spacing:.07em}
+.gameflows-page .gameflows-cipher-side-card{display:grid;gap:8px;padding:13px;border:1px solid #2e4758;border-radius:5px;background:#0b1723}
+.gameflows-page .gameflows-cipher-side-card>strong{color:#73e1d3;font:800 12px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.gameflows-page .gameflows-cipher-side-card>p,.gameflows-page .gameflows-cipher-answer>p{margin:0;color:#a8bac6;font-size:10px;line-height:1.6}
+.gameflows-page .gameflows-cipher-answer{border-color:#644361;background:linear-gradient(145deg,#171622,#111923)}
+.gameflows-page .gameflows-cipher-answer>span{color:#f18bb9}
+.gameflows-page .gameflows-cipher-answer h3{margin:0;color:#f0e8ee;font-size:14px}
+.gameflows-page .gameflows-cipher-answer form{display:grid;gap:8px;margin-top:3px}
+.gameflows-page .gameflows-cipher-answer form>label{color:#e4c5d7;font-size:10px;font-weight:800}
+.gameflows-page .gameflows-cipher-answer input{width:100%;min-height:42px;padding:9px 10px;border:1px solid #805a79;border-radius:4px;background:#0a111b;color:#f6f1eb;font:12px ui-monospace,Consolas,monospace}
+.gameflows-page .gameflows-cipher-answer small{color:#a5adb8;font-size:9px;line-height:1.5}
+.gameflows-page .gameflows-cipher-answer .button{width:100%;min-height:39px;border-color:#3ecbd2;background:#12373f;color:#d7fbf9;font:800 9px ui-monospace,Consolas,monospace;letter-spacing:.06em}
+.gameflows-page .gameflows-cipher-answer .button:disabled{opacity:.55}
+.gameflows-page .gameflows-cipher-hint{padding:10px;border-left:2px solid #f0b453;border-radius:0 4px 4px 0;background:#211c15}
+.gameflows-page .gameflows-cipher-hint>span{color:#ffc86a}
+.gameflows-page .gameflows-cipher-hint p{margin:5px 0 0;color:#ead9b6;font-size:10px;line-height:1.6}
+.gameflows-page .gameflows-cipher-hint-count:empty{display:none}
+.gameflows-page .gameflows-cipher-feedback{margin:0;padding:9px 11px;border-left:2px solid #53d9bf;background:#10241f;color:#baf1df;font-size:10px;line-height:1.6}
+.gameflows-page .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.gameflows-page .gameflows-cipher-station button:focus-visible,.gameflows-page .gameflows-cipher-station summary:focus-visible,.gameflows-page .gameflows-cipher-station select:focus-visible,.gameflows-page .gameflows-cipher-station input:focus-visible{outline:2px solid #64e8ed;outline-offset:3px}
+.gameflows-page .gameflows-cipher-live-preview{padding:12px;border:1px dashed #8b6c36;border-radius:6px;background:#161a20}
+.gameflows-page .gameflows-cipher-live-preview>summary{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;color:#f2c36c;cursor:pointer;list-style:none}
+.gameflows-page .gameflows-cipher-live-preview>summary::-webkit-details-marker{display:none}
+.gameflows-page .gameflows-cipher-live-preview>summary strong{font-size:11px}
+.gameflows-page .gameflows-cipher-live-preview>summary span,.gameflows-page .gameflows-cipher-live-preview>p{color:#a6b6c0;font-size:9px}
+.gameflows-page .gameflows-cipher-live-preview .gameflows-cipher-station{display:grid;gap:18px;margin-top:13px}
+@media(max-width:760px){.gameflows-page .gameflows-cipher-layout{grid-template-columns:1fr}.gameflows-page .gameflows-cipher-side{grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}.gameflows-page .gameflows-cipher-answer{grid-row:span 2}}
+@media(max-width:520px){.gameflows-page .gameflows-cipher-header{flex-direction:column}.gameflows-page .gameflows-cipher-case-tag{width:100%;text-align:left}.gameflows-page .gameflows-cipher-progress span{font-size:7px}.gameflows-page .gameflows-cipher-clue>summary{grid-template-columns:1fr auto}.gameflows-page .gameflows-cipher-clue>summary span{grid-column:1/-1}.gameflows-page .gameflows-cipher-side{grid-template-columns:1fr}.gameflows-page .gameflows-cipher-answer{grid-row:auto}}
