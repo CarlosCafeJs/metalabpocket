@@ -1,13 +1,16 @@
 import 'server-only';
 import { randomUUID } from 'node:crypto';
-import { gameFlowCaseInputSchema, gameFlowGateInputSchema, type GameFlowCaseInput } from '@/domain/gameflows';
+import { gameFlowCaseInputSchema, gameFlowCipherPublicPayload, gameFlowGateInputSchema, type GameFlowCaseInput } from '@/domain/gameflows';
 import { getPool, transaction } from '@/server/db';
 
 export type GameFlowsActor = { id: string; role: 'teacher' | 'admin' };
-const gateTypeToConfig = (gate: GameFlowCaseInput['gates'][number]) => ({
-  publicPayload: { items: gate.items, options: gate.options, narrative: gate.narrative, prompt: gate.prompt },
-  privatePayload: { answers: gate.answers, acceptedAnswers: gate.acceptedAnswers, answerOrder: gate.answerOrder || 'fixed', partialCredit: gate.partialCredit || false, requireAll: gate.requireAll ?? true, hint: gate.hint, explanation: gate.explanation }
-});
+const gateTypeToConfig = (gate: GameFlowCaseInput['gates'][number]) => {
+  const cipher=gate.type==='cipher'&&gate.cipherKey?.length?gameFlowCipherPublicPayload(gate.answers?.[0]||'',gate.cipherKey,gate.cipherClues||[]):null;
+  return {
+    publicPayload: { items: gate.items, options: gate.options, narrative: gate.narrative, prompt: gate.prompt,...(cipher||{}) },
+    privatePayload: { answers: gate.answers, acceptedAnswers: gate.acceptedAnswers, answerOrder: gate.answerOrder || 'fixed', partialCredit: gate.partialCredit || false, requireAll: gate.requireAll ?? true, hint: gate.hint, explanation: gate.explanation,cafePlusHint:gate.cafePlusHint||'',...(gate.type==='cipher'&&gate.cipherKey?.length?{cipherKey:gate.cipherKey,hints:gate.hints||[]}: {}) }
+  };
+};
 
 export async function listGameFlowCases(actor: GameFlowsActor) {
   const result = await getPool().query(`
@@ -71,8 +74,9 @@ export async function saveGameFlowCase(input: unknown, actor: GameFlowsActor, ca
       `, [gateId,id,index+1,gate.type,gate.title,gate.narrative,gate.prompt,JSON.stringify(publicPayload),JSON.stringify(privatePayload),gate.hint,gate.explanation,gate.maxXp,gate.type==='collective_fragments']);
       await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload) VALUES($1,$2,'Base',$3,$4::jsonb,$5::jsonb)`,[randomUUID(),gateId,gate.difficulty||'medium',JSON.stringify(publicPayload),JSON.stringify(privatePayload)]);
       for(const variant of gate.variants||[]){
-        const variantPublic={items:variant.items,options:variant.options,narrative:variant.narrative,prompt:variant.prompt};
-        const variantPrivate={answers:variant.answers,acceptedAnswers:variant.acceptedAnswers,answerOrder:gate.answerOrder||'fixed',partialCredit:gate.partialCredit||false,requireAll:gate.requireAll??true,hint:variant.hint,explanation:variant.explanation};
+        const variantCipher=gate.type==='cipher'&&variant.cipherKey?.length?gameFlowCipherPublicPayload(variant.answers?.[0]||'',variant.cipherKey,variant.cipherClues||[]):null;
+        const variantPublic={items:variant.items,options:variant.options,narrative:variant.narrative,prompt:variant.prompt,...(variantCipher||{})};
+        const variantPrivate={answers:variant.answers,acceptedAnswers:variant.acceptedAnswers,answerOrder:gate.answerOrder||'fixed',partialCredit:gate.partialCredit||false,requireAll:gate.requireAll??true,hint:variant.hint,explanation:variant.explanation,cafePlusHint:variant.cafePlusHint||'',...(gate.type==='cipher'&&variant.cipherKey?.length?{cipherKey:variant.cipherKey,hints:variant.hints||[]}: {})};
         await client.query(`INSERT INTO gameflows_gate_variants(id,gate_id,label,difficulty,public_payload,private_payload) VALUES($1,$2,$3,$4,$5::jsonb,$6::jsonb)`,[randomUUID(),gateId,variant.label,variant.difficulty||'medium',JSON.stringify(variantPublic),JSON.stringify(variantPrivate)]);
       }
       for(const [evidenceIndex,item] of gate.items.entries())await client.query(`INSERT INTO gameflows_evidence(id,case_id,gate_id,title,body,reveal_after_position,position) VALUES($1,$2,$3,$4,$5,$6,$7)`,[randomUUID(),id,gateId,`Pista ${evidenceIndex+1}`,item,index+1,evidenceIndex+1]);
@@ -88,13 +92,17 @@ export async function publishGameFlowCase(caseId: string, classIds: string[], ac
       SELECT id,status FROM gameflows_cases WHERE id=$1 AND ($2::uuid IS NULL OR created_by=$2) FOR UPDATE
     `,[caseId,actor.role==='teacher'?actor.id:null]);
     if (!selected.rows[0]) return { kind:'not-found' as const };
-    const gates = await client.query<{ position:number; gate_type:string; title:string; narrative:string; prompt:string; public_payload:{items?:unknown;options?:unknown}; private_payload:{answers?:unknown}; hint_text:string; explanation:string; max_xp:number }>(
-      'SELECT position,gate_type,title,narrative,prompt,public_payload,private_payload,hint_text,explanation,max_xp FROM gameflows_gates WHERE case_id=$1 ORDER BY position',[caseId]);
+    const gates = await client.query<any>(
+      `SELECT gate.id,gate.position,gate.gate_type,gate.title,gate.narrative,gate.prompt,gate.public_payload,gate.private_payload,gate.hint_text,gate.explanation,gate.max_xp,base.difficulty
+       FROM gameflows_gates gate LEFT JOIN gameflows_gate_variants base ON base.gate_id=gate.id AND base.label='Base' WHERE gate.case_id=$1 ORDER BY gate.position`,[caseId]);
     if (gates.rows.length < 5 || gates.rows.length > 10 || gates.rows.some((gate,index)=>gate.position!==index+1 || !gate.title.trim() || !gate.prompt.trim())) return { kind:'incomplete' as const };
+    const variants = await client.query<any>(`SELECT gate_id,label,difficulty,public_payload,private_payload FROM gameflows_gate_variants WHERE gate_id=ANY($1::uuid[]) AND label<>'Base' ORDER BY gate_id,label`,[gates.rows.map((gate:any)=>gate.id)]);
     for (const gate of gates.rows) {
+      const gateVariants=variants.rows.filter((variant:any)=>variant.gate_id===gate.id).map((variant:any)=>({label:variant.label,difficulty:variant.difficulty,narrative:variant.public_payload?.narrative||'',prompt:variant.public_payload?.prompt||gate.prompt,items:Array.isArray(variant.public_payload?.items)?variant.public_payload.items:[],options:Array.isArray(variant.public_payload?.options)?variant.public_payload.options:[],answers:Array.isArray(variant.private_payload?.answers)?variant.private_payload.answers:[],acceptedAnswers:variant.private_payload?.acceptedAnswers,cipherKey:Array.isArray(variant.private_payload?.cipherKey)?variant.private_payload.cipherKey:[],cipherClues:Array.isArray(variant.public_payload?.cipherClues)?variant.public_payload.cipherClues:[],hints:Array.isArray(variant.private_payload?.hints)?variant.private_payload.hints:[],cafePlusHint:variant.private_payload?.cafePlusHint||'',hint:variant.private_payload?.hint||'',explanation:variant.private_payload?.explanation||''}));
       const valid=gameFlowGateInputSchema.safeParse({type:gate.gate_type,title:gate.title,narrative:gate.narrative,prompt:gate.prompt,
         items:Array.isArray(gate.public_payload?.items)?gate.public_payload.items:[],options:Array.isArray(gate.public_payload?.options)?gate.public_payload.options:[],
-        answers:Array.isArray(gate.private_payload?.answers)?gate.private_payload.answers:[],hint:gate.hint_text,explanation:gate.explanation,maxXp:Number(gate.max_xp)});
+        answers:Array.isArray(gate.private_payload?.answers)?gate.private_payload.answers:[],acceptedAnswers:gate.private_payload?.acceptedAnswers,answerOrder:gate.private_payload?.answerOrder||'fixed',partialCredit:gate.private_payload?.partialCredit||false,requireAll:gate.private_payload?.requireAll??true,
+        cipherKey:Array.isArray(gate.private_payload?.cipherKey)?gate.private_payload.cipherKey:[],cipherClues:Array.isArray(gate.public_payload?.cipherClues)?gate.public_payload.cipherClues:[],hints:Array.isArray(gate.private_payload?.hints)?gate.private_payload.hints:[],cafePlusHint:gate.private_payload?.cafePlusHint||'',variants:gateVariants,difficulty:gate.difficulty||'medium',hint:gate.hint_text,explanation:gate.explanation,maxXp:Number(gate.max_xp)});
       if(!valid.success)return {kind:'incomplete' as const};
     }
     const classes = await client.query<{id:string}>(`
