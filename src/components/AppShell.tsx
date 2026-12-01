@@ -61,10 +61,10 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
   const blockedByClass = needsClass && pathname !== '/turmas';
 
   return (
-    <div className={`app-shell${socialMode ? ' social-shell' : ''}${gameFlowsMode ? ' gameflows-auth-shell' : ''}`}>
+    <div className={`app-shell${socialMode ? ' social-shell' : ''}${gameFlowsMode ? ' gameflows-auth-shell gf3-auth-shell' : ''}`}>
       <DesktopSyncCoordinator />
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
-      {!needsClass && !socialMode && <aside className="app-sidebar" aria-label="Navegação principal">
+      {!needsClass && !socialMode && !gameFlowsMode && <aside className="app-sidebar" aria-label="Navegação principal">
         <Link className="shell-brand" href={desktop ? '/missoes' : '/dashboard'} aria-label="CaféFlow Pocket — Central">
           <Image src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" width={190} height={107} priority />
           <span>POCKET</span>
@@ -85,13 +85,23 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
         </div>
       </aside>}
 
-      <div className={`shell-content${needsClass ? ' class-required-shell' : ''}`}>
-        <header className="shell-topbar">
+      <div className={`shell-content${needsClass ? ' class-required-shell' : ''}${gameFlowsMode ? ' gf3-auth-content' : ''}`}>
+        <header className={`shell-topbar${gameFlowsMode ? ' gf3-student-header' : ''}`}>
           {gameFlowsMode ? <>
-            <Link className="gameflows-return-link" href="/dashboard"><span aria-hidden="true">←</span> Edu Café Flow</Link>
-            <div className="gameflows-shell-brand"><span>ARQUIVO DIGITAL · 1986</span><strong>GameFlows <i>Retro Detective Club</i></strong></div>
-            <div className="student-chip" aria-live="polite"><span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span><div><small>INVESTIGADOR</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div></div>
-            <button className="text-button" type="button" onClick={leave}>Sair</button>
+            <div className="gf3-header-brand">
+              <Link className="gf3-return-link" href="/dashboard"><span aria-hidden="true">←</span> Edu Café Flow</Link>
+              <Link className="gf3-wordmark" href="/gameflows" aria-label="GameFlows — Arquivo de casos">
+                <span>DCE <i aria-hidden="true">/</i> GAMEFLOWS</span><strong>Divisão de Casos Especiais</strong>
+              </Link>
+            </div>
+            <nav className="gf3-header-nav" aria-label="Navegação do GameFlows">
+              <Link href="/gameflows" aria-current={pathname.startsWith('/gameflows') ? 'page' : undefined}>Arquivo de casos</Link>
+            </nav>
+            <div className="gf3-player-control">
+              <span className="gf3-player-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'I'}</span>
+              <span><small>INVESTIGADOR</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></span>
+            </div>
+            <button className="gf3-logout-button" type="button" onClick={leave}>Sair</button>
           </> : <>
             {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Pocket</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Pocket</strong><span>Ambiente de aprendizagem</span></div>}
             <div className="student-chip" aria-live="polite"><span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span><div><small>ALUNO</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div></div>
@@ -106,7 +116,7 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
           })}
         </nav>}
 
-        <main id="main-content" className="shell-main">
+        <main id="main-content" className={`shell-main${gameFlowsMode ? ' gf3-shell-main' : ''}`}>
           {blockedByClass ? <section className="student-class-required" role="status"><span className="section-tag">ACESSO À FORMAÇÃO</span><h1>Entre em uma turma para continuar</h1><p>Peça o código ao professor e informe-o na página Turmas. Depois disso, as atividades e os dados da formação serão liberados para sua conta.</p><Link className="button button-primary" href="/turmas">Ir para Turmas <span aria-hidden="true">→</span></Link></section> : (eyebrow || title || description || actions) && (
             <header className="page-heading">
               <div>

@@ -20,8 +20,10 @@ function seededOrder<T>(items:T[], seed:string) {
 export async function listStudentGameFlowOptions(studentId:string) {
   const result=await getPool().query(`
     SELECT game.id AS "caseId",game.title,game.description,game.opening_story AS "openingStory",
+      game.investigation_objective AS objective,
       classroom.id AS "classId",classroom.name AS "className",game.weekly_content AS "weeklyContent",
       session.id AS "sessionId",session.state AS "sessionState",session.director_message AS "directorMessage",
+      (SELECT COUNT(*)::int FROM gameflows_gates gate WHERE gate.case_id=game.id) AS "gateCount",
       (SELECT COUNT(*)::int FROM gameflows_participants participant WHERE participant.session_id=session.id) AS "participantCount",
       EXISTS(SELECT 1 FROM gameflows_participants participant WHERE participant.session_id=session.id AND participant.student_id=$1) AS "isParticipant"
     FROM metalab_student_class_assignments assignment
@@ -180,7 +182,9 @@ export async function getStudentGameFlowSession(sessionId:string,studentId:strin
     SELECT session.id AS "sessionId",session.state AS "sessionState",session.result_status AS "resultStatus",session.director_message AS "directorMessage",
       session.started_at AS "startedAt",game.id AS "caseId",game.title AS "caseTitle",game.description,
       game.opening_story AS "openingStory",game.investigation_objective AS objective,game.weekly_content AS "weeklyContent",game.closing_message AS "closingMessage",
-      classroom.name AS "className",(SELECT COUNT(*)::int FROM gameflows_participants all_participants WHERE all_participants.session_id=session.id) AS "participantCount"
+      classroom.name AS "className",
+      (SELECT COUNT(*)::int FROM gameflows_participants all_participants WHERE all_participants.session_id=session.id) AS "participantCount",
+      (SELECT COUNT(*)::int FROM gameflows_participants online_participants WHERE online_participants.session_id=session.id AND online_participants.last_seen_at>NOW()-INTERVAL '25 seconds') AS "onlineParticipantCount"
     FROM gameflows_sessions session JOIN gameflows_cases game ON game.id=session.case_id
     JOIN metalab_classes classroom ON classroom.id=session.class_id
     JOIN gameflows_participants participant ON participant.session_id=session.id AND participant.student_id=$2
