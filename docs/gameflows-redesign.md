@@ -54,4 +54,4 @@ O Café Plus continua ausente antes da liberação docente. Após a autorizaçã
 - Hotspots coordenados, quadro de conexões e interrogatório ramificado não existem nos modelos atuais; nenhuma aparência substitui essas mecânicas.
 - O projeto não define script dedicado de lint.
 - A revisão visual não foi concluída porque o navegador isolado não alcançou o servidor local.
-- Esta entrega local não altera produção; o documento de requisito estabelece que push/deploy deve ser tratado mediante autorização aplicável.
+- O merge commit `c3fe19f` foi enviado para `origin/main`; os status de publicação da Vercel e do Railway associados a ele concluíram com sucesso.
