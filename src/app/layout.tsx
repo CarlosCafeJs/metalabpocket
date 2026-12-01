@@ -5,6 +5,7 @@ import './desktop-sync.css';
 import './presentations.css';
 import './class-files.css';
 import './gameflows.css';
+import './gameflows-neobrutalist.css';
 
 export const metadata: Metadata = {
   title: {
