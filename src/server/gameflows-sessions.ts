@@ -284,7 +284,15 @@ export async function getTeacherGameFlowSession(sessionId:string,actor:GameFlows
     getPool().query<any>(`SELECT adjustment.id,adjustment.student_id AS "studentId",student.full_name AS "studentName",adjustment.previous_xp AS "previousXp",adjustment.new_xp AS "newXp",adjustment.reason,adjustment.actor_teacher_id AS "actorTeacherId",adjustment.created_at AS "createdAt" FROM gameflows_result_adjustments adjustment JOIN metalab_students student ON student.id=adjustment.student_id WHERE adjustment.session_id=$1 ORDER BY adjustment.created_at DESC,adjustment.id DESC`,[sessionId]),
     getPool().query<any>(`SELECT version,reason,published_by AS "publishedBy",published_at AS "publishedAt",results FROM gameflows_result_publications WHERE session_id=$1 ORDER BY version DESC`,[sessionId])
   ]);
-  return {...session,participants:participants.rows,events:events.rows,gates:gates.rows,pendingVerdicts:pendingVerdicts.rows,attempts:attempts.rows,variants:variants.rows,adjustments:adjustments.rows,publicationVersions:publicationVersions.rows};
+  const normalizedAttempts=attempts.rows.map((attempt:any)=>{
+    const details=attempt.evaluationDetails&&typeof attempt.evaluationDetails==='object'?attempt.evaluationDetails:{};
+    return {...attempt,evaluationDetails:{
+      correctCount:Number.isInteger(details.correctCount)?details.correctCount:0,
+      requiredCount:Number.isInteger(details.requiredCount)?details.requiredCount:1,
+      items:Array.isArray(details.items)?details.items:[]
+    }};
+  });
+  return {...session,participants:participants.rows,events:events.rows,gates:gates.rows,pendingVerdicts:pendingVerdicts.rows,attempts:normalizedAttempts,variants:variants.rows,adjustments:adjustments.rows,publicationVersions:publicationVersions.rows};
 }
 
 async function completeSessionIfRosterFinished(client:PoolClient,sessionId:string,actorTeacherId:string) {
@@ -449,7 +457,7 @@ export async function operateGameFlowSession(sessionId:string,actor:GameFlowsAct
     if(action==='pause'||action==='resume'||action==='end'||action==='cancel'){
       if(!next)return noOp('invalid-state');
       const event=action==='pause'?'session_paused':action==='resume'?'session_resumed':action==='cancel'?'session_cancelled':'session_ended';
-      await client.query(`UPDATE gameflows_sessions SET state=$2,result_status=CASE WHEN $2='ended' THEN 'awaiting_review' ELSE result_status END,paused_at=CASE WHEN $2='paused' THEN NOW() ELSE NULL END,ended_at=CASE WHEN $2 IN ('ended','cancelled') THEN NOW() ELSE ended_at END,ended_by=CASE WHEN $2 IN ('ended','cancelled') THEN $3 ELSE ended_by END,end_reason=CASE WHEN $2 IN ('ended','cancelled') THEN $4 ELSE end_reason END,updated_at=NOW() WHERE id=$1`,[sessionId,next,actor.id,data.endReason?.trim().slice(0,1000)||(action==='cancel'?'Cancelada pelo professor.':'Encerrado pelo professor.')]);
+      await client.query(`UPDATE gameflows_sessions SET state=$2::varchar,result_status=CASE WHEN $2::varchar='ended' THEN 'awaiting_review' ELSE result_status END,paused_at=CASE WHEN $2::varchar='paused' THEN NOW() ELSE NULL END,ended_at=CASE WHEN $2::varchar IN ('ended','cancelled') THEN NOW() ELSE ended_at END,ended_by=CASE WHEN $2::varchar IN ('ended','cancelled') THEN $3::uuid ELSE ended_by END,end_reason=CASE WHEN $2::varchar IN ('ended','cancelled') THEN $4::varchar ELSE end_reason END,updated_at=NOW() WHERE id=$1`,[sessionId,next,actor.id,data.endReason?.trim().slice(0,1000)||(action==='cancel'?'Cancelada pelo professor.':'Encerrado pelo professor.')]);
       await client.query(`INSERT INTO gameflows_session_events(session_id,actor_teacher_id,event_type,details) VALUES($1,$2,$3,$4::jsonb)`,[sessionId,actor.id,event,JSON.stringify({reason:data.endReason?.trim().slice(0,1000)||''})]);
       return {kind:action==='end'?'ended' as const:'updated' as const,state:next};
     }
