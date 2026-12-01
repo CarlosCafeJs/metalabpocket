@@ -39,7 +39,7 @@ export function createCanvaLessonDocument(): PresentationDocument {
         { id: crypto.randomUUID(), type: 'text', x: 88, y: 124, width: 1104, height: 34, text: kicker, color: index === 0 ? '#B8EF00' : '#457500', fontSize: 18, fontWeight: 800, align: 'left' },
         { id: crypto.randomUUID(), type: 'text', x: 88, y: 178, width: 1104, height: 150, text: title, color: index === 0 ? '#FFFFFF' : '#132017', fontSize: index === 0 ? 64 : 48, fontWeight: 800, align: 'left' },
         { id: crypto.randomUUID(), type: 'text', x: 92, y: 350, width: 1090, height: 285, text: body, color: index === 0 ? '#EAF1E7' : '#34423A', fontSize: index === 0 ? 27 : 25, fontWeight: 600, align: 'left' },
-        { id: crypto.randomUUID(), type: 'text', x: 88, y: 665, width: 1104, height: 28, text: `CAFÉFLOW POCKET  •  CANVA  •  ${String(index + 1).padStart(2, '0')} / ${slides.length}`, color: index === 0 ? '#C7D4C7' : '#647364', fontSize: 12, fontWeight: 700, align: 'left' }
+        { id: crypto.randomUUID(), type: 'text', x: 88, y: 665, width: 1104, height: 28, text: `CAFÉFLOW LAB  •  CANVA  •  ${String(index + 1).padStart(2, '0')} / ${slides.length}`, color: index === 0 ? '#C7D4C7' : '#647364', fontSize: 12, fontWeight: 700, align: 'left' }
       ]
     }))
   };

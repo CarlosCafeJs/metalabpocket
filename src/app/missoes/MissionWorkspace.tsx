@@ -160,7 +160,7 @@ export default function MissionWorkspace() {
     <div className="mission-workspace" id="mission-workspace">
       <section className="mission-overview" aria-labelledby="mission-overview-title">
         <div>
-          <span className="mission-label">Central de aprendizagem</span>
+          <span className="mission-label">Painel de aprendizagem</span>
           <h2 id="mission-overview-title">Olá, {studentName(me?.student)}. Esta é sua próxima prática.</h2>
           <p>Conclua uma atividade de cada vez. Você pode repetir as missões e revisar o feedback quando precisar.</p>
         </div>

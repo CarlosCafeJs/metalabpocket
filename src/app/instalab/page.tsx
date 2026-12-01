@@ -125,7 +125,7 @@ export default function InstaFlowPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível publicar.');
       setFeed(current => ({ ...current, posts: result.posts, total: result.total ?? Math.max(current.total + 1, result.posts.length), hasMore: result.hasMore ?? (current.hasMore || result.posts.length >= pageSize) }));
-      setImage(null); form.reset(); publishRequestId.current = null; setActiveTab('home'); setMessage(result.reward > 0 ? `Publicação compartilhada. Você recebeu ${result.reward} MetaCoins.` : 'Publicação compartilhada com sua turma.');
+      setImage(null); form.reset(); publishRequestId.current = null; setActiveTab('home'); setMessage(result.reward > 0 ? `Publicação compartilhada. Você recebeu ${result.reward} CaféCoins.` : 'Publicação compartilhada com sua turma.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível publicar agora.'); }
     finally { setBusy(false); }
   }
@@ -138,7 +138,7 @@ export default function InstaFlowPage() {
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível registrar a curtida.');
       setFeed(current => ({ ...current, posts: current.posts.map(item => item.id === post.id ? { ...item, likeCount: result.likeCount, likedByMe: result.likedByMe } : item) }));
-      if (result.reward > 0) { setMessage(`Curtida registrada. Você recebeu ${result.reward} MetaCoins.`); await refreshWallet(); }
+      if (result.reward > 0) { setMessage(`Curtida registrada. Você recebeu ${result.reward} CaféCoins.`); await refreshWallet(); }
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível registrar a curtida.'); }
     finally { setInteractionBusyId(null); }
   }
@@ -154,7 +154,7 @@ export default function InstaFlowPage() {
       if (!response.ok) throw new Error(result.error || 'Não foi possível comentar.');
       setFeed(current => ({ ...current, posts: current.posts.map(item => item.id === post.id ? { ...item, comments: result.comments } : item) }));
       setCommentDrafts(current => ({ ...current, [post.id]: '' }));
-      setMessage(result.reward > 0 ? `Comentário publicado. Você recebeu ${result.reward} MetaCoins.` : result.duplicate ? 'Esse comentário já foi publicado.' : 'Comentário publicado.');
+      setMessage(result.reward > 0 ? `Comentário publicado. Você recebeu ${result.reward} CaféCoins.` : result.duplicate ? 'Esse comentário já foi publicado.' : 'Comentário publicado.');
       if (result.reward > 0) await refreshWallet();
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível comentar.'); }
     finally { setInteractionBusyId(null); }
@@ -197,7 +197,7 @@ export default function InstaFlowPage() {
       const response = await fetch('/api/student/instalab/profile', { method: 'PUT', credentials: 'same-origin', body: form });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível salvar sua foto.');
-      setProfilePhotoUrl(result.profileImageUrl); setFeed(current => ({ ...current, hasAvatar: true, posts: current.posts.map(post => post.studentId === current.studentId ? { ...post, hasAvatar: true } : post) })); setProfilePosts(current => current.map(post => ({ ...post, hasAvatar: true }))); setProfilePhoto(null); setMessage('Foto de perfil atualizada.');
+      setProfilePhoto(null); setMessage('Solicitação de troca enviada. A foto será atualizada depois da aprovação do professor.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível salvar sua foto.'); }
     finally { setProfilePhotoBusy(false); }
   }
@@ -208,7 +208,7 @@ export default function InstaFlowPage() {
       const response = await fetch('/api/student/instalab/profile', { method: 'DELETE', credentials: 'same-origin' });
       const result = await response.json();
       if (!response.ok) throw new Error(result.error || 'Não foi possível remover sua foto.');
-      setProfilePhoto(null); setProfilePhotoUrl(''); setFeed(current => ({ ...current, hasAvatar: false, posts: current.posts.map(post => post.studentId === current.studentId ? { ...post, hasAvatar: false } : post) })); setProfilePosts(current => current.map(post => ({ ...post, hasAvatar: false }))); setMessage('Foto de perfil removida.');
+      setProfilePhoto(null); setMessage('Solicitação para remover a foto enviada. A alteração depende da aprovação do professor.');
     } catch (error) { setMessage(error instanceof Error ? error.message : 'Não foi possível remover sua foto.'); }
     finally { setProfilePhotoBusy(false); }
   }
@@ -228,7 +228,7 @@ export default function InstaFlowPage() {
           <button type="button" onClick={openComposer}><i aria-hidden="true">＋</i> Criar publicação</button>
           <button type="button" className={activeTab === 'profile' ? 'is-active' : ''} onClick={() => { setActiveTab('profile'); void loadProfilePosts(); }}><i aria-hidden="true">◉</i> Perfil</button>
         </nav>
-        <Link className="instalab-pocket-link" href="/dashboard"><i aria-hidden="true">←</i> Voltar à Central</Link>
+        <Link className="instalab-pocket-link" href="/dashboard"><i aria-hidden="true">←</i> Voltar ao Painel</Link>
       </aside>
 
       <main className="instalab-social-main">
@@ -245,7 +245,7 @@ export default function InstaFlowPage() {
             </header>
             {feed.businessDescription && <p className="instalab-profile-bio">{feed.businessDescription}</p>}
             <dl><div><dd>{profileTotal}</dd><dt>Publicações</dt></div><div><dd>{feed.class.name}</dd><dt>Turma</dt></div></dl>
-            {wallet && <section className="instalab-wallet-card"><div><span className="section-tag">ECONOMIA DE SIMULAÇÃO</span><h3>Minha carteira</h3><p><strong>{wallet.balance}</strong> MetaCoins</p><small>Moedas virtuais sem valor monetário, usadas apenas no InstaFlow.</small></div><Link className="button button-primary" href="/instalab/profissional">Painel profissional</Link><details><summary>Ver extrato recente</summary>{wallet.entries.length ? <ul>{wallet.entries.slice(0, 8).map(entry => <li key={entry.id}><span>{entry.description}<small>{dateTime(entry.createdAt)}</small></span><strong className={entry.amount < 0 ? 'is-debit' : ''}>{entry.amount > 0 ? '+' : ''}{entry.amount}</strong></li>)}</ul> : <p>Nenhuma movimentação registrada.</p>}</details></section>}
+            {wallet && <section className="instalab-wallet-card"><div><span className="section-tag">ECONOMIA DE SIMULAÇÃO</span><h3>Minha carteira</h3><p><strong>{wallet.balance}</strong> CaféCoins</p><small>Moedas virtuais sem valor monetário, usadas apenas no InstaFlow.</small></div><Link className="button button-primary" href="/instalab/profissional">Painel profissional</Link><details><summary>Ver extrato recente</summary>{wallet.entries.length ? <ul>{wallet.entries.slice(0, 8).map(entry => <li key={entry.id}><span>{entry.description}<small>{dateTime(entry.createdAt)}</small></span><strong className={entry.amount < 0 ? 'is-debit' : ''}>{entry.amount > 0 ? '+' : ''}{entry.amount}</strong></li>)}</ul> : <p>Nenhuma movimentação registrada.</p>}</details></section>}
             <div className="instalab-profile-photo-tools">
               <label className="instalab-image-picker">{profilePhoto ? 'Escolher outra foto' : 'Adicionar ou trocar foto'}<input type="file" accept="image/jpeg,image/png,image/webp" onChange={event => { const file = event.target.files?.[0] || null; if (file && file.size > 2 * 1024 * 1024) { setMessage('A foto deve ter no máximo 2 MB.'); return; } setProfilePhoto(file); }}/></label>
               <small>JPG, PNG ou WebP · até 2 MB</small>

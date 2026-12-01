@@ -132,3 +132,11 @@ O pedido posterior autorizou expressamente executar 001–020 no PostgreSQL novo
 - As duas sessões concluídas foram preservadas com status `awaiting_review` e versão 0; nenhum ranking antigo foi republicado automaticamente. O professor deve revisar e publicar os resultados no painel.
 - A variável `DATABASE_URL` do serviço Railway `metalabpocket` foi comparada sem imprimir seu valor: ela aponta a `postgres-wims.railway.internal:5432`, database `railway`, o mesmo serviço migrado. O deployment de `main` para o commit `c057d9c` aparece como `SUCCESS` às 15:39; após a migration, `GET https://edu.cafeflow.com.br/api/health` respondeu HTTP 200 com `status: ok`.
 - Não foi executada migration contra o banco MetaLab antigo, nem houve alteração de variáveis Railway ou deploy manual. Os hotspots coordenados, quadro de conexões e interrogatório ramificado continuam pendentes na implementação GameFlows.
+
+### Migrations CaféFlow Lab 025–026 aplicadas — 01/12/2026
+
+- O destino foi conferido sem exibir credenciais: `centerbeam.proxy.rlwy.net:44438`, database lógico `railway`, PostgreSQL `18.7`.
+- `025_cafeflow_lab_profiles_and_wallets.sql` criou a fila de revisão de perfil e a carteira imutável de GameFlows CaféCoins. O crédito docente só pode apontar para um resultado publicado em `gameflows_session_results`; o XP continua separado. A carteira InstaFlow aceita a nova entrada de conversão mantendo todos os tipos existentes.
+- `026_validate_cafecoins_wallet_constraint.sql` validou o novo `CHECK` da carteira InstaFlow em uma etapa separada, depois da ampliação de tipos. O banco registra as migrations em `2026-12-01T18:10:02.619Z` e `2026-12-01T18:18:34.910Z`; a verificação final confirmou a restrição validada.
+- Após as migrations, o banco tinha 3 sessões e 4 participantes GameFlows, 75 lançamentos InstaFlow, e zero solicitações de perfil ou entradas na carteira GameFlows recém-criada. As migrations não transformaram nem removeram registros existentes.
+- O runner `scripts/migrate.mjs` agora bloqueia Railway/produção por padrão e exige confirmação do host e do database esperados.

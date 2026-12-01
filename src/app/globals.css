@@ -224,7 +224,7 @@
 @media(max-width:650px){.instalab-heading{align-items:flex-start;flex-direction:column;padding:18px}.instalab-live{align-self:flex-start}.instalab-composer{padding:15px}.instalab-compose-footer{flex-wrap:wrap}.instalab-upload-hint{flex:1 1 100%;order:2}.instalab-compose-footer>.button{width:100%;order:3}.instalab-feed{grid-template-columns:1fr}.instalab-post{padding:13px}.instalab-post-image{max-height:420px}.instalab-feed-heading h2{font-size:20px}}
 @media(prefers-reduced-motion:reduce){.student-class-code-row input,.instalab-image-picker,.instalab-post{transition:none}.instalab-post:hover{transform:none}}
 
-/* InstaLab: social-first shell, mantendo autenticação e sessão do CaféFlow Pocket. */
+/* InstaLab: social-first shell, mantendo autenticação e sessão do CaféFlow Lab. */
 .social-shell{display:block;min-height:100dvh;background:#f7f7f4}
 .social-shell .app-sidebar,.social-shell .mobile-nav,.social-shell .page-heading{display:none!important}
 .social-shell .shell-content{display:grid;grid-template-rows:58px minmax(0,1fr);min-height:100dvh}
@@ -330,6 +330,99 @@
 .teacher-history-printable{padding:17px;border:1px solid var(--line);border-radius:15px;background:#fffdfa}.teacher-history-report-head{display:flex;align-items:start;justify-content:space-between;gap:18px}.teacher-history-report-head h3{margin:6px 0;font-size:20px}.teacher-history-report-head p{margin:5px 0;color:var(--muted);font-size:11px}.teacher-history-report-head small,.teacher-history-issued{color:var(--muted);font-size:10px}.teacher-history-print-label{font-size:13px}.teacher-history-controls{display:grid;gap:13px;margin:15px 0;padding:13px;border:1px solid var(--line);border-radius:12px;background:#faf7f0}.teacher-history-modes,.teacher-history-date-controls,.teacher-history-pdf-actions,.teacher-history-days{display:flex;align-items:center;flex-wrap:wrap;gap:8px}.teacher-history-modes button,.teacher-history-date-controls>button,.teacher-history-days button{min-height:34px;padding:7px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink);font:inherit;font-size:11px;cursor:pointer}.teacher-history-modes button.is-active{border-color:var(--accent);background:#fff3d4;color:#815000;font-weight:800}.teacher-history-date-controls label{display:grid;gap:4px;color:var(--muted);font-size:10px;font-weight:800}.teacher-history-date-controls input{min-height:36px;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:white;color:var(--ink)}.teacher-history-days{padding-top:9px;border-top:1px solid var(--line)}.teacher-history-days>span{width:100%;color:var(--muted);font-size:10px;font-weight:800}.teacher-history-days button{min-height:29px;padding:5px 8px;font-size:10px}.teacher-history-error{margin:12px 0}.teacher-history-content{display:grid;gap:7px}.teacher-history-day-heading{margin:17px 0 2px;padding-bottom:7px;border-bottom:1px solid var(--line);font-size:13px}.teacher-history-event{display:grid;grid-template-columns:125px minmax(0,1fr);gap:10px;padding:11px;border:1px solid var(--line);border-radius:10px;background:white}.teacher-history-time{color:var(--muted);font-size:10px}.teacher-history-event strong{font-size:11px}.teacher-history-event small{display:block;margin:4px 0;color:var(--muted);font-size:9px}.teacher-history-event p{margin:6px 0;font-size:11px}.teacher-history-event details{margin-top:6px}.teacher-history-event summary{color:#805000;font-size:10px;cursor:pointer}.teacher-history-event pre{max-height:350px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;color:#344054;font:10px/1.5 ui-monospace,Consolas,monospace}.teacher-history-more{display:block;margin:13px auto 0}.teacher-history-issued{margin-top:14px}.teacher-app.is-printing-history .teacher-sidebar,.teacher-app.is-printing-history .teacher-main> :not(.teacher-workspace),.teacher-app.is-printing-history .teacher-roster,.teacher-app.is-printing-history .teacher-detail> :not(.teacher-history-printable){display:none!important}.teacher-app.is-printing-history .teacher-main,.teacher-app.is-printing-history .teacher-workspace{display:block!important;width:100%;padding:0}.teacher-app.is-printing-history .teacher-detail{padding:0;border:0;background:white;box-shadow:none}.teacher-app.is-printing-history .teacher-history-controls,.teacher-app.is-printing-history .teacher-history-more{display:none!important}.teacher-app.is-printing-history .teacher-history-printable{display:block!important;border:0;padding:0}.teacher-app.is-printing-history .teacher-history-content{display:grid}
 @media(max-width:600px){.teacher-history-printable{padding:12px}.teacher-history-event{grid-template-columns:1fr;gap:4px}.teacher-history-pdf-actions .button{flex:1}.teacher-history-report-head{display:block}}
 @media print{.teacher-app.is-printing-history{padding:0!important}.teacher-app.is-printing-history .teacher-history-printable{font-size:10pt}.teacher-app.is-printing-history .teacher-history-event{break-inside:avoid}.teacher-app.is-printing-history .teacher-history-event pre{max-height:none;overflow:visible}.teacher-app.is-printing-history .teacher-history-event details:not([open])>*:not(summary){display:block}}
+
+/* CaféFlow Lab profile menu, student panel and responsive forum. */
+.student-profile-menu{position:relative;display:flex;align-items:center;min-width:0;z-index:30}
+.student-profile-menu-trigger{display:flex;align-items:center;gap:9px;max-width:min(260px,38vw);padding:5px 8px 5px 5px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-align:left;cursor:pointer}
+.student-profile-menu-trigger:hover,.student-profile-menu-trigger[aria-expanded=true]{border-color:var(--accent);background:var(--surface-2)}
+.student-profile-menu-avatar{display:grid;place-items:center;flex:0 0 38px;width:38px;height:38px;overflow:hidden;border-radius:50%;background:var(--accent);color:#fff;font-size:15px;font-weight:850}
+.student-profile-menu-avatar img{display:block;width:100%;height:100%;object-fit:cover}
+.student-profile-menu-identity{display:grid;min-width:0;gap:2px}
+.student-profile-menu-identity small{color:var(--muted);font-size:8px;font-weight:850;letter-spacing:.12em}
+.student-profile-menu-identity strong{overflow:hidden;color:var(--ink);font-size:12px;text-overflow:ellipsis;white-space:nowrap}
+.student-profile-menu-caret{color:var(--muted);font-size:17px}
+.student-profile-dropdown{position:absolute;top:calc(100% + 8px);right:0;z-index:1000;display:grid;width:max-content;min-width:220px;max-width:calc(100vw - 24px);padding:7px;border:1px solid var(--line);border-radius:13px;background:var(--surface);box-shadow:0 18px 42px #1b1b1b24}
+.student-profile-dropdown a{display:block;padding:11px 12px;border-radius:8px;color:var(--ink);font-size:12px;font-weight:700;text-decoration:none}
+.student-profile-dropdown a:hover,.student-profile-dropdown a[aria-current=page]{background:var(--surface-2);color:var(--accent)}
+.profile-request-status{display:grid;gap:4px;margin:16px 0;padding:12px 14px;border:1px solid #c6d7ca;border-radius:11px;background:#f1f8f2;color:#285337;font-size:12px}
+.profile-request-status small{font-size:11px}
+.profile-request-status.status-rejected,.profile-request-status.status-conflict{border-color:#e8c9c4;background:#fff5f3;color:#8a3028}
+.profile-photo-actions,.profile-request-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:10px}
+.forum-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:start;gap:18px;width:100%;min-width:0}
+.forum-layout>*{min-width:0;max-width:100%}
+.forum-topic-list{display:grid;gap:12px;width:100%;min-width:0}
+.forum-topic{display:grid;gap:8px;width:100%;min-width:0;max-width:100%;overflow:hidden}
+.forum-topic>*{min-width:0;max-width:100%}
+.forum-topic-meta{overflow-wrap:anywhere;white-space:normal}
+.forum-topic>h3{margin:0;overflow-wrap:anywhere}
+.forum-topic-body,.forum-reply p{margin:0;overflow-wrap:anywhere;word-break:break-word;white-space:pre-wrap}
+.forum-replies{display:grid;gap:8px;width:100%;min-width:0;margin:6px 0}
+.forum-reply{display:grid;grid-template-columns:minmax(0,auto) minmax(0,1fr);gap:4px 8px;min-width:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg)}
+.forum-reply>strong{min-width:0;overflow-wrap:anywhere;font-size:11px}
+.forum-reply>small{min-width:0;color:var(--muted);text-align:right;font-size:10px}
+.forum-reply>p{grid-column:1/-1;font-size:12px}
+.forum-reply-form{width:100%;min-width:0}
+.forum-layout input,.forum-layout textarea{box-sizing:border-box;width:100%;min-width:0;max-width:100%}
+.student-panel-overview{display:grid;gap:18px;margin:18px 0 30px;min-width:0}
+.student-panel-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0}
+.student-panel-metrics>article{display:grid;align-content:start;gap:6px;min-width:0;padding:17px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.student-panel-metrics small{color:var(--muted);font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.student-panel-metrics strong{font-size:clamp(23px,3vw,34px);line-height:1.05;letter-spacing:-.04em}
+.student-panel-metrics span{color:var(--muted);font-size:11px;line-height:1.5}
+.student-panel-gameflows-wallet{background:linear-gradient(135deg,#201e34,#35324f)!important;color:#fff}
+.student-panel-gameflows-wallet small,.student-panel-gameflows-wallet span{color:#d4d0e9}
+.student-panel-instaflow-wallet{background:linear-gradient(135deg,#fbf1de,#f7e3bd)!important}
+.student-panel-columns{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);align-items:start;gap:14px;min-width:0}
+.student-panel-card{display:grid;gap:12px;min-width:0;padding:18px;border:1px solid var(--line);border-radius:16px;background:var(--surface)}
+.student-panel-card>header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.student-panel-card h2{margin:6px 0 0;font-size:19px}
+.student-panel-card>p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.student-coin-conversion{display:grid;grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr) auto;align-items:end;gap:10px;min-width:0}
+.student-coin-conversion label{display:grid;gap:6px;min-width:0;color:var(--ink);font-size:11px;font-weight:750}
+.student-coin-conversion input{box-sizing:border-box;width:100%;min-width:0;min-height:42px;border:1px solid var(--line);border-radius:9px;padding:8px 10px;background:#fff;color:var(--ink)}
+.student-coin-conversion>span{padding:0 2px 12px;color:var(--accent);font-size:20px;font-weight:900}
+.student-coin-conversion>strong{padding-bottom:12px;overflow-wrap:anywhere;font-size:12px}
+.student-coin-conversion .button{min-height:41px;padding:9px 12px;white-space:nowrap}
+.student-panel-message{min-height:16px;color:var(--accent);font-size:11px}
+.student-panel-card details{padding-top:10px;border-top:1px solid var(--line)}
+.student-panel-card summary{cursor:pointer;color:var(--ink);font-size:12px;font-weight:800}
+.student-panel-wallet-history{display:grid;gap:0;margin:10px 0 0;padding:0;list-style:none}
+.student-panel-wallet-history li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:11px}
+.student-panel-wallet-history li>span{min-width:0;overflow-wrap:anywhere}
+.student-panel-wallet-history small{display:block;margin-top:3px;color:var(--muted);font-size:9px}
+.student-panel-wallet-history strong{flex:none}
+.student-panel-wallet-history .is-debit{color:#a43e35}
+.student-panel-wallet-history .is-credit{color:#2f7448}
+.student-panel-grade-list{display:grid;gap:8px;min-width:0}
+.student-panel-grade-list article{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:12px;min-width:0;padding:12px;border:1px solid var(--line);border-radius:11px;background:#fff}
+.student-panel-grade-list article>div{min-width:0}
+.student-panel-grade-list article>div>strong{display:block;overflow-wrap:anywhere;font-size:12px}
+.student-panel-grade-list article small{color:var(--muted);font-size:10px}
+.student-panel-grade-list article>span{font-size:15px;font-weight:850;white-space:nowrap}
+.student-panel-grade-list article>span small{font-size:10px}
+.student-panel-grade-list article p{margin:6px 0 0;overflow-wrap:anywhere;font-size:11px}
+.student-profile-requests-page,.teacher-cafecoins-page{max-width:1050px;margin:0 auto;padding-top:32px}
+.student-profile-requests-page>h1,.teacher-cafecoins-page>h1{margin:8px 0;font-size:clamp(2rem,5vw,3.4rem);letter-spacing:-.04em}
+.profile-request-list{display:grid;gap:12px;margin-top:20px}
+.profile-request-card,.teacher-cafecoins-form{min-width:0;padding:18px;border:1px solid var(--line);border-radius:15px;background:var(--surface)}
+.profile-request-card>header{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;min-width:0}
+.profile-request-card h2{margin:5px 0;font-size:20px}
+.profile-request-card>header small{color:var(--muted);font-size:10px}
+.profile-request-card>p{overflow-wrap:anywhere;font-size:12px;line-height:1.55}
+.profile-request-value{display:block;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.profile-request-photo{display:grid;gap:8px;justify-items:start;margin:12px 0;font-size:12px}
+.profile-request-photo img{display:block;width:min(100%,240px);max-height:260px;object-fit:contain;border:1px solid var(--line);border-radius:12px;background:#fff}
+.teacher-cafecoins-form{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(120px,.5fr);gap:14px;margin:22px 0}
+.teacher-cafecoins-form label{display:grid;gap:7px;min-width:0;font-size:12px;font-weight:800}
+.teacher-cafecoins-form input,.teacher-cafecoins-form select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:var(--ink)}
+.teacher-cafecoins-form label:first-child,.teacher-cafecoins-form label:nth-child(3),.teacher-cafecoins-form .button,.teacher-cafecoins-form p{grid-column:1/-1}
+@media(max-width:980px){.forum-layout,.student-panel-columns{grid-template-columns:minmax(0,1fr)}.student-coin-conversion{grid-template-columns:minmax(120px,1fr) auto minmax(120px,1fr)}.student-coin-conversion .button{grid-column:1/-1}}
+@media(max-width:700px){.student-profile-menu-trigger{max-width:44px;padding:4px}.student-profile-menu-identity,.student-profile-menu-caret{display:none}.student-profile-menu-avatar{flex-basis:36px;width:36px;height:36px}.student-panel-metrics{grid-template-columns:minmax(0,1fr)}.student-coin-conversion{grid-template-columns:minmax(0,1fr)}.student-coin-conversion>span{display:none}.student-coin-conversion>strong{padding:0}.student-coin-conversion .button{grid-column:auto}.student-profile-requests-page,.teacher-cafecoins-page{padding:22px 16px}.profile-request-card>header{display:grid}.teacher-cafecoins-form{grid-template-columns:minmax(0,1fr)}.teacher-cafecoins-form label,.teacher-cafecoins-form .button,.teacher-cafecoins-form p{grid-column:auto}}
+.teacher-side-nav>a{display:flex;align-items:center;gap:12px;min-height:45px;padding:8px 11px;border-radius:12px;color:#d5ccdf;text-decoration:none;font-size:13px;font-weight:650;transition:background .18s,color .18s}
+.teacher-side-nav>a:hover{background:#ffffff17;color:#fff}
+@media(max-width:900px){.teacher-side-nav>a{flex:0 0 auto;min-height:39px;padding:5px 9px}.teacher-side-nav>a:hover{background:#ffffff17}}
+.teacher-cafecoins-result-summary{grid-column:1/-1;display:grid;gap:4px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);font-size:12px}
+.teacher-cafecoins-result-summary span{color:var(--muted);font-size:11px;line-height:1.5}
  .teacher-history-days details{position:relative}.teacher-history-days details>summary{padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:#805000;font-size:10px;cursor:pointer}.teacher-history-days details>div{display:flex;flex-wrap:wrap;gap:6px;padding-top:8px}.teacher-history-photo{display:block;width:min(100%,360px);max-height:320px;margin-top:9px;object-fit:contain;border:1px solid var(--line);border-radius:10px;background:#f7f4ee}
 @media print{.teacher-app.is-printing-history{display:block!important;width:100%;padding:0!important}.teacher-app.is-printing-history .teacher-main{margin:0!important}}
 .instalab-avatar{overflow:hidden;border-radius:50%}.instalab-avatar img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}.instalab-profile-heading{align-items:center}.instalab-profile-identity{min-width:0;flex:1}.instalab-profile-card .instalab-profile-identity h2{margin:6px 0 2px;font-size:clamp(22px,3vw,30px);letter-spacing:-.035em}.instalab-profile-card .instalab-profile-identity p{margin:0;color:var(--muted);font-size:12px}.instalab-profile-card .instalab-profile-identity small{display:block;margin-top:6px;color:#8a5b08;font-size:11px;font-weight:750}.instalab-profile-bio{max-width:650px;margin:-8px 0 0;color:var(--ink);font-size:13px;line-height:1.65;white-space:pre-wrap}.instalab-profile-photo-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}.instalab-profile-photo-tools>small{margin-right:auto;color:var(--muted);font-size:10px}.instalab-profile-photo-tools>.button{min-height:35px;padding:7px 11px;font-size:10px}.instalab-social-main .instalab-profile-card dl div{display:flex;align-items:baseline;gap:7px}.instalab-social-main .instalab-profile-card dt{order:2}.instalab-social-main .instalab-profile-card dd{font-size:16px}.instalab-social-main .instalab-post-actions .instalab-like-button{display:inline-flex;align-items:center;gap:6px}.instalab-like-button svg,.teacher-instalab-actions svg{width:18px;height:18px;fill:transparent;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;vertical-align:middle}.instalab-social-main .instalab-post-actions .instalab-like-button.is-liked{color:#1f5c9b}.instalab-like-button.is-liked svg,.teacher-instalab-actions button.is-liked svg{fill:currentColor}.instalab-comments>p{display:flex;align-items:flex-start;gap:7px}.instalab-comments>p>span:not(.instalab-avatar){min-width:0}.instalab-comments>p small{color:var(--muted);font-size:9px}.instalab-comment-avatar{flex:0 0 25px!important;width:25px!important;height:25px!important;border:0!important;font-size:10px!important}.teacher-instalab-avatar{flex:0 0 38px;width:38px;height:38px;border-radius:50%;object-fit:cover}.teacher-comment-avatar{flex:0 0 25px;width:25px;height:25px;border-radius:50%;object-fit:cover}.teacher-instalab-actions button{display:inline-flex;align-items:center;gap:5px}.teacher-instalab-actions button.is-liked{border-color:#b9d2eb;background:#edf5fd;color:#1f5c9b}.teacher-instalab-comment>p>i{display:grid;place-items:center;flex:0 0 25px;height:25px;border-radius:50%;background:var(--soft);color:var(--accent);font-size:10px;font-style:normal;font-weight:800}
@@ -340,7 +433,7 @@
 .instalab-social-main .instalab-post.instalab-sponsored .instalab-post-image{display:block;width:auto;max-width:min(100%,520px);height:auto;max-height:min(70dvh,720px);margin:12px auto 4px;object-fit:contain;object-position:center}
 .desktop-server-access{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:18px 0 4px;padding:11px 13px;border:1px solid var(--line);border-radius:12px;background:#fbf8f2;color:var(--muted);font-size:12px}.desktop-server-access strong{color:var(--ink)}.desktop-server-access .text-button{flex:none}.desktop-settings-backdrop{position:fixed;z-index:1000;inset:0;display:grid;place-items:center;padding:18px;background:#17112dcc}.desktop-settings-dialog{width:min(100%,460px);max-height:min(90vh,760px);overflow:auto;padding:28px;border:1px solid var(--line);border-radius:20px;background:var(--surface);box-shadow:0 25px 90px #0005}.desktop-settings-dialog h2{margin:16px 0 8px}.desktop-settings-dialog>p:not(.form-message){font-size:13px;line-height:1.6}.desktop-settings-dialog>label{display:grid;gap:7px;margin:14px 0 0;font-size:13px;font-weight:800}.desktop-settings-dialog input{width:100%;min-height:46px;border:1px solid var(--line);border-radius:11px;padding:11px 13px;background:white;color:var(--ink)}.desktop-settings-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}.desktop-settings-actions .button{margin:0}
 
-/* CaféFlow Pocket identity */
+/* CaféFlow Lab identity */
 .entry-story{background:radial-gradient(ellipse at 78% 20%,#73e80035,transparent 34%),linear-gradient(145deg,#050806,#0a130d 58%,#142318)}
 .entry-story:before{background-image:linear-gradient(#b8ef000a 1px,transparent 1px),linear-gradient(90deg,#b8ef000a 1px,transparent 1px)}
 .entry-logo{width:min(230px,46vw);filter:drop-shadow(0 8px 30px #75e60025)}
@@ -360,7 +453,7 @@
 .teacher-brand i{color:var(--bright)}
 .instalab-social-brand>span{background:var(--plum);color:var(--bright)}
 .mobile-brand strong{color:#21440b}
-/* CaféFlow Pocket identity refinements */
+/* CaféFlow Lab identity refinements */
 
 
 

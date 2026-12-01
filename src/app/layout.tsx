@@ -9,10 +9,10 @@ import './gameflows-neobrutalist.css';
 
 export const metadata: Metadata = {
   title: {
-    default: 'Edu Café Flow',
-    template: '%s · Edu Café Flow'
+    default: 'CaféFlow Lab',
+    template: '%s · CaféFlow Lab'
   },
-  applicationName: 'Edu Café Flow',
+  applicationName: 'CaféFlow Lab',
   description: 'Ambiente educacional protegido para aprender fazendo, com atividades, simuladores e colaboração por turma.',
   icons: { icon: '/branding/cafeflow-logo.png' }
 };

@@ -17,9 +17,9 @@ const connectSchema = z.discriminatedUnion('action', [
 
 function backendFailure(error: DesktopBackendError) {
   switch (error.code) {
-    case 'invalid_url': return NextResponse.json({ error: 'URL inválida. Informe o endereço HTTPS do CaféFlow Pocket; você também pode usar /dashboard.' }, { status: 400, headers: noStore });
+    case 'invalid_url': return NextResponse.json({ error: 'URL inválida. Informe o endereço HTTPS do CaféFlow Lab; você também pode usar /dashboard.' }, { status: 400, headers: noStore });
     case 'blocked_destination': return NextResponse.json({ error: 'Destino não permitido. O endereço aponta para uma rede local ou privada.' }, { status: 400, headers: noStore });
-    case 'dns_failure': return NextResponse.json({ error: 'Não foi possível localizar o servidor pelo DNS. Confira sua conexão e o endereço do CaféFlow Pocket.' }, { status: 503, headers: noStore });
+    case 'dns_failure': return NextResponse.json({ error: 'Não foi possível localizar o servidor pelo DNS. Confira sua conexão e o endereço do CaféFlow Lab.' }, { status: 503, headers: noStore });
     case 'network_unavailable': return NextResponse.json({ error: 'A rede está indisponível. Conecte-se à internet e tente novamente; sua sessão offline permanece salva.' }, { status: 503, headers: noStore });
     case 'timeout': return NextResponse.json({ error: 'A conexão demorou demais. Verifique sua internet ou tente novamente em instantes.' }, { status: 504, headers: noStore });
     case 'tls_certificate': return NextResponse.json({ error: 'Certificado HTTPS inválido. Confira o domínio e o certificado do servidor.' }, { status: 502, headers: noStore });
@@ -29,7 +29,7 @@ function backendFailure(error: DesktopBackendError) {
     case 'remote_unauthorized': return NextResponse.json({ error: 'O servidor exigiu autenticação para verificar sua identidade (HTTP 401). A rota pública de identidade precisa estar disponível.' }, { status: 502, headers: noStore });
     case 'remote_forbidden': return NextResponse.json({ error: 'O servidor recusou a verificação de identidade (HTTP 403). Confira a configuração do backend Web.' }, { status: 502, headers: noStore });
     case 'remote_server_error': return NextResponse.json({ error: 'O servidor Web respondeu com erro interno (HTTP 5xx). Tente novamente quando estiver disponível.' }, { status: 502, headers: noStore });
-    case 'incompatible': return NextResponse.json({ error: 'Backend incompatível. O endereço não respondeu como uma instalação compatível do CaféFlow Pocket.' }, { status: 502, headers: noStore });
+    case 'incompatible': return NextResponse.json({ error: 'Backend incompatível. O endereço não respondeu como uma instalação compatível do CaféFlow Lab.' }, { status: 502, headers: noStore });
   }
 }
 

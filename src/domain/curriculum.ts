@@ -27,7 +27,7 @@ export type CourseModule = {
 };
 
 const checklist = (id: string, module: number, order: number, title: string, objective: string, prompt: string, items: string[], feedback: string): Mission => ({
-  id, module, order, title, objective, context: 'Uma prática guiada dentro do ambiente CaféFlow Pocket.', instructions: items, criteria: ['Revisar todos os passos', 'Registrar o que foi observado'], kind: 'checklist', prompt, requiredChecks: items.length, feedback
+  id, module, order, title, objective, context: 'Uma prática guiada dentro do ambiente CaféFlow Lab.', instructions: items, criteria: ['Revisar todos os passos', 'Registrar o que foi observado'], kind: 'checklist', prompt, requiredChecks: items.length, feedback
 });
 
 const text = (id: string, module: number, order: number, title: string, objective: string, prompt: string, instructions: string[], feedback: string, minLength = 30): Mission => ({
@@ -76,7 +76,7 @@ export const courseModules: CourseModule[] = [
       text('m4-beneficio', 4, 3, 'Explicar o benefício', 'Relacionar característica e utilidade.', 'Complete a ideia: “Este produto ajuda porque…”', ['Explique uma vantagem real', 'Use um exemplo simples'], 'Você transformou uma característica em benefício compreensível.', 30),
       text('m4-cta', 4, 4, 'Criar uma chamada para ação', 'Encerrar com um próximo passo seguro.', 'Escreva a frase final do vídeo.', ['Convide a conhecer, perguntar ou comparar', 'Não use urgência enganosa'], 'A chamada para ação mostra o próximo passo sem pressionar.'),
       text('m4-sequencia', 4, 5, 'Organizar a sequência de cenas', 'Transformar a mensagem em um roteiro visual curto.', 'Descreva três cenas: abertura, demonstração e encerramento.', ['Cena 1: gancho visual', 'Cena 2: produto e benefício', 'Cena 3: chamada para ação'], 'A sequência cria começo, desenvolvimento e encerramento para o vídeo.', 60),
-      { id: 'm4-video', module: 4, order: 6, title: 'Visualizar o vídeo final', objective: 'Conferir uma produção vertical.', context: 'O arquivo permanece somente no computador e não é enviado ao servidor.', instructions: ['Escolha um vídeo MP4 ou WebM', 'Confira o enquadramento vertical', 'Assista ao começo e ao final'], criteria: ['Selecionar um vídeo válido de até 50 MB'], kind: 'video', prompt: 'Escolha o arquivo final para visualizar no Pocket.', feedback: 'Vídeo validado localmente. Apenas os metadados da atividade foram registrados.' },
+      { id: 'm4-video', module: 4, order: 6, title: 'Visualizar o vídeo final', objective: 'Conferir uma produção vertical.', context: 'O arquivo permanece somente no computador e não é enviado ao servidor.', instructions: ['Escolha um vídeo MP4 ou WebM', 'Confira o enquadramento vertical', 'Assista ao começo e ao final'], criteria: ['Selecionar um vídeo válido de até 50 MB'], kind: 'video', prompt: 'Escolha o arquivo final para visualizar no CaféFlow Lab.', feedback: 'Vídeo validado localmente. Apenas os metadados da atividade foram registrados.' },
     ]
   },
   {

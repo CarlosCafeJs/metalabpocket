@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useStudentState } from '@/hooks/useStudentState';
 import DesktopSyncCoordinator from '@/components/DesktopSyncCoordinator';
+import { StudentProfileMenu } from '@/components/StudentProfileMenu';
 
 type AppShellProps = {
   children: ReactNode;
@@ -19,15 +20,12 @@ type AppShellProps = {
 };
 
 const navigation = [
-  { href: '/dashboard', label: 'Central', short: 'CE' },
+  { href: '/dashboard', label: 'Painel', short: 'PA' },
   { href: '/sincronizacao', label: 'Sincronização', short: 'SI' },
-  { href: '/meu-perfil', label: 'Meu Perfil', short: 'PE' },
   { href: '/turmas', label: 'Minha Turma', short: 'TU' },
   { href: '/missoes', label: 'Missões', short: 'MI' },
   { href: '/instalab', label: 'InstaFlow', short: 'IF' },
   { href: '/apresentacoes', label: 'Apresentações', short: 'AP' },
-  { href: '/arquivos', label: 'Materiais', short: 'AR' },
-  { href: '/notas', label: 'Minhas Notas', short: 'NO' },
   { href: '/gameflows', label: 'GameFlows', short: 'GF' },
   { href: '/entregas', label: 'Entregas', short: 'EN' },
   { href: '/forum', label: 'Fórum', short: 'FO' }
@@ -65,9 +63,9 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
       <DesktopSyncCoordinator />
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       {!needsClass && !socialMode && !gameFlowsMode && <aside className="app-sidebar" aria-label="Navegação principal">
-        <Link className="shell-brand" href={desktop ? '/missoes' : '/dashboard'} aria-label="CaféFlow Pocket — Central">
+        <Link className="shell-brand" href={desktop ? '/missoes' : '/dashboard'} aria-label="CaféFlow Lab — Painel">
           <Image src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" width={190} height={107} priority />
-          <span>POCKET</span>
+          <span>LAB</span>
         </Link>
         <nav className="shell-nav">
           {navigation.filter(item => item.href === '/sincronizacao' ? desktop : !desktop || item.href === '/missoes').map(item => {
@@ -89,7 +87,7 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
         <header className={`shell-topbar${gameFlowsMode ? ' gf3-student-header' : ''}`}>
           {gameFlowsMode ? <>
             <div className="gf3-header-brand">
-              <Link className="gf3-return-link" href="/dashboard"><span aria-hidden="true">←</span> Edu Café Flow</Link>
+              <Link className="gf3-return-link" href="/dashboard"><span aria-hidden="true">←</span> CaféFlow Lab</Link>
               <Link className="gf3-wordmark" href="/gameflows" aria-label="GameFlows — Arquivo de casos">
                 <span>DCE <i aria-hidden="true">/</i> GAMEFLOWS</span><strong>Divisão de Casos Especiais</strong>
               </Link>
@@ -97,14 +95,11 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
             <nav className="gf3-header-nav" aria-label="Navegação do GameFlows">
               <Link href="/gameflows" aria-current={pathname.startsWith('/gameflows') ? 'page' : undefined}>Arquivo de casos</Link>
             </nav>
-            <div className="gf3-player-control">
-              <span className="gf3-player-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'I'}</span>
-              <span><small>INVESTIGADOR</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></span>
-            </div>
+            <StudentProfileMenu student={session.student} />
             <button className="gf3-logout-button" type="button" onClick={leave}>Sair</button>
           </> : <>
-            {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Pocket</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Pocket</strong><span>Ambiente de aprendizagem</span></div>}
-            <div className="student-chip" aria-live="polite"><span className="student-avatar" aria-hidden="true">{session.student?.displayName?.charAt(0).toUpperCase() || 'C'}</span><div><small>ALUNO</small><strong>{session.loading ? 'Carregando…' : session.student?.displayName || 'Estudante'}</strong></div></div>
+            {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Lab</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Lab</strong><span>Ambiente de aprendizagem</span></div>}
+            <StudentProfileMenu student={session.student} />
             <button className="text-button" type="button" onClick={leave}>Encerrar</button>
           </>}
         </header>

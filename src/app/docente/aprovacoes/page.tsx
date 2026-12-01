@@ -53,8 +53,8 @@ export default function TeacherApprovalsPage() {
   return <main className="teacher-page" style={{ maxWidth: 1100, margin: '0 auto', padding: 32 }}>
     <a href="/docente/painel">← Voltar ao painel</a>
     <span className="section-tag" style={{ display: 'inline-block', marginTop: 24 }}>ADMINISTRAÇÃO</span>
-    <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 4rem)', margin: '8px 0' }}>Contas docentes</h1>
-    <p>Revise solicitações e associe explicitamente as turmas existentes aos professores responsáveis.</p>
+    <h1 style={{ fontSize: 'clamp(2.2rem, 5vw, 4rem)', margin: '8px 0' }}>Professores e responsáveis</h1>
+    <p>Ao configurar uma turma, escolha o professor responsável. Essa atribuição controla as aprovações de perfil, as atividades e o acesso aos dados dos alunos.</p>
     {message && <div className="teacher-alert" role="alert">{message}</div>}
     <section className="teacher-subsection" style={{ marginTop: 28 }}>
       <div className="teacher-subhead"><div><span className="teacher-kicker">SOLICITAÇÕES E CONTAS</span><h2>Professores cadastrados</h2></div><button className="button button-secondary" onClick={() => void reload().catch(error => setMessage(error.message))}>Atualizar</button></div>
@@ -70,7 +70,7 @@ export default function TeacherApprovalsPage() {
       </article>) : <p>Nenhuma conta docente encontrada.</p>}
     </section>
     <section className="teacher-subsection" style={{ marginTop: 36 }}>
-      <div className="teacher-subhead"><div><span className="teacher-kicker">LEGADO · SEM ATRIBUIÇÃO AUTOMÁTICA</span><h2>Responsáveis pelas turmas</h2></div></div>
+      <div className="teacher-subhead"><div><span className="teacher-kicker">ATRIBUIÇÃO DE TURMA</span><h2>Responsável de cada turma</h2></div></div>
       <p>Turmas sem responsável continuam sem acesso para professores comuns. A alteração mantém matrículas, missões e entregas.</p>
       {classes.map(classroom => <label key={classroom.id} style={{ display: 'grid', gridTemplateColumns: '1fr minmax(240px, 360px)', gap: 16, alignItems: 'center', borderBottom: '1px solid var(--line, #e5dbca)', padding: '14px 0' }}>
         <span><strong>{classroom.name}</strong><small style={{ display: 'block' }}>{classroom.studentCount} aluno(s)</small></span>

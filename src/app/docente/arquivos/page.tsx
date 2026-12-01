@@ -1,6 +1,5 @@
-import type { Metadata } from 'next';
-import TeacherClassFiles from './TeacherClassFiles';
+import { redirect } from 'next/navigation';
 
-export const metadata: Metadata = { title: 'Arquivos da turma · Professor', robots: { index: false, follow: false } };
-
-export default function TeacherClassFilesPage() { return <TeacherClassFiles />; }
+export default function RetiredTeacherFilesPage() {
+  redirect('/docente/painel');
+}

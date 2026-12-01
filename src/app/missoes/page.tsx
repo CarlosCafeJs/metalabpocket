@@ -4,7 +4,7 @@ import ClassroomMissions from './ClassroomMissions';
 
 export const metadata: Metadata = {
   title: 'Missões · Edu Café Flow',
-  description: 'Missões liberadas pelo professor no CaféFlow Pocket.',
+  description: 'Missões liberadas pelo professor no CaféFlow Lab.',
 };
 
 export default function MissionsPage() {

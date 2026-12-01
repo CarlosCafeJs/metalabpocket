@@ -2,7 +2,7 @@
   "name": "cafeflow-pocket",
   "private": true,
   "version": "1.0.0",
-  "description": "Sistema educacional CaféFlow Pocket",
+  "description": "Sistema educacional CaféFlow Lab",
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",

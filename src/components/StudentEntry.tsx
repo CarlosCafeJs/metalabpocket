@@ -57,7 +57,7 @@ function DesktopBackendSettings({ open, origin, onClose, onSaved }: {
       <form className="desktop-settings-dialog" onSubmit={save} noValidate role="dialog" aria-modal="true" aria-labelledby="desktop-settings-title">
         <span className="section-tag">ACESSO RESTRITO AO PROFESSOR</span>
         <h2 id="desktop-settings-title">Configurar servidor</h2>
-        <p>O professor autentica no servidor oficial do CaféFlow Pocket antes de salvar outro endereço.</p>
+        <p>O professor autentica no servidor oficial do CaféFlow Lab antes de salvar outro endereço.</p>
         <label htmlFor="desktop-backend-url">Servidor HTTPS</label>
         <input id="desktop-backend-url" name="backendUrl" type="url" autoComplete="url" required defaultValue={origin} placeholder="https://exemplo.com" />
         <label htmlFor="desktop-teacher-cpf">CPF do professor</label>
@@ -210,7 +210,7 @@ export function StudentEntry() {
 }
 
 function DesktopServerAccess({ origin, onOpen }: { origin: string; onOpen: () => void }) {
-  let display = 'Servidor oficial CaféFlow Pocket';
+  let display = 'Servidor oficial CaféFlow Lab';
   try { if (origin) display = new URL(origin).host; } catch { /* não expor URL inválida do banco local */ }
   return <div className="desktop-server-access">
     <span>Servidor: <strong>{display}</strong></span>
