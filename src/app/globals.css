@@ -534,6 +534,25 @@
 .cpf-regularization-state{display:grid;gap:12px}
 .cpf-regularization-state p{margin:0}
 
+.entry-returning .button-primary{border:3px solid #151515;border-radius:2px;background:#a78bfa;color:#151515;box-shadow:4px 4px 0 #151515;font-weight:950}
+.entry-returning .button-primary:hover{transform:translate(-2px,-2px);background:#a78bfa;box-shadow:6px 6px 0 #151515}
+.entry-returning .button-primary:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #151515}
+
+.teacher-detail{container-type:inline-size;container-name:teacher-detail}
+@container teacher-detail (max-width:760px){
+  .teacher-class-assignment{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+  .teacher-class-assignment>div{grid-column:1/-1;min-width:0}
+  .teacher-class-assignment>label,.teacher-class-assignment>form{min-width:0}
+  .teacher-class-assignment>form{grid-column:1/-1;grid-template-columns:minmax(0,1fr) auto}
+  .teacher-class-assignment input,.teacher-class-assignment select{min-width:0}
+}
+@container teacher-detail (max-width:420px){
+  .teacher-class-assignment{grid-template-columns:minmax(0,1fr)}
+  .teacher-class-assignment>div,.teacher-class-assignment>label,.teacher-class-assignment>form{grid-column:1}
+  .teacher-class-assignment>form{grid-template-columns:minmax(0,1fr)}
+  .teacher-class-assignment>form .button{width:100%}
+}
+
 @media(max-width:820px){
   .entry-story{border-right:0;border-bottom:3px solid #151515}
   .entry-story-footer{align-items:flex-start;margin-top:24px}
