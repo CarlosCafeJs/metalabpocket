@@ -10,16 +10,23 @@ export default function HomePage() {
           <span className="entry-overline">LABORATÓRIO EDUCACIONAL INTERATIVO</span>
           <h1 id="entry-title">Aprendizagem que transforma ideias em <em>projetos.</em></h1>
           <p>Participe da sua turma, desenvolva atividades, compartilhe ideias no InstaLab e acompanhe sua evolução em um ambiente educacional protegido.</p>
-          <div className="entry-stats" aria-label="Informações da formação">
-            <div><strong>05</strong><span>módulos conectados</span></div>
-            <div><strong>20h</strong><span>de aprendizagem</span></div>
-            <div><strong>100%</strong><span>ambiente de treino</span></div>
+          <div className="entry-story-footer">
+            <div className="entry-stats" aria-label="Informações da formação">
+              <div><strong>05</strong><span>módulos conectados</span></div>
+              <div><strong>20h</strong><span>de aprendizagem</span></div>
+              <div><strong>100%</strong><span>ambiente de treino</span></div>
+            </div>
+            <figure className="entry-qr">
+              <a
+                href="https://docs.google.com/forms/d/e/1FAIpQLSfgJR3K75tCeaICXqwyeSWbbKzBEVbuLOItzTZUSkTm4j7D4w/viewform"
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Abrir o formulário de inscrição"
+              >
+                <Image src="/branding/cafeflow-registration-qr.png" alt="QR code para o formulário de inscrição do CaféFlow Lab" width={278} height={278} />
+              </a>
+            </figure>
           </div>
-        </div>
-        <div className="entry-orbit entry-learning-orbit" aria-hidden="true">
-          <div className="orbit-ring one" />
-          <div className="orbit-ring two" />
-          <div className="entry-learning-mark"><strong>CF</strong><span>TURMAS · MISSÕES · PROJETOS</span></div>
         </div>
       </section>
       <section className="entry-form-column" aria-label="Entrada do aluno">

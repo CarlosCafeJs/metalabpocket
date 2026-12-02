@@ -179,6 +179,12 @@ export function StudentEntry() {
     <>
     <form className="student-form" onSubmit={submit} noValidate>
       <span className="section-tag">ACESSO À FORMAÇÃO</span>
+      {mode === 'login' && <a
+        className="student-enrollment-cta"
+        href="https://docs.google.com/forms/d/e/1FAIpQLSfgJR3K75tCeaICXqwyeSWbbKzBEVbuLOItzTZUSkTm4j7D4w/viewform"
+        target="_blank"
+        rel="noopener noreferrer"
+      >Ainda não tem cadastro? Faça sua inscrição <span aria-hidden="true">↗</span></a>}
       <h2>{mode === 'register' ? 'CADASTRE-SE.' : 'Entre na sua conta.'}</h2>
       <p className="form-intro">{mode === 'register' ? 'Use seus dados para acompanhar missões, atividades e projetos da sua turma.' : 'Acesse sua turma e continue de onde parou.'}</p>
 
