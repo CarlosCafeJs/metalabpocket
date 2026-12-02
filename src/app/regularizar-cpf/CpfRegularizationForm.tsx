@@ -94,7 +94,7 @@ export default function CpfRegularizationForm() {
           ) : session.authenticated !== true ? (
             <div className="cpf-regularization-state" role="status">
               <p>Entre na sua conta para informar seu CPF. Se sua sessão expirou, o prazo de regularização continua disponível.</p>
-              <Link className="button button-primary button-wide" href="/?modo=entrar">Ir para entrar</Link>
+              <Link className="button button-primary button-wide" href="/entrar">Ir para entrar</Link>
             </div>
           ) : session.student?.cpfStatus === 'complete' ? (
             <div className="cpf-regularization-state" role="status">

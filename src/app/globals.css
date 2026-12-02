@@ -484,6 +484,16 @@
 .entry-qr{flex:none;width:clamp(112px,14vw,156px);margin:0;padding:6px;border:2px solid #b8ef00;background:#fff;box-shadow:5px 5px 0 #a78bfa}
 .entry-qr a,.entry-qr img{display:block;width:100%;height:auto}
 .entry-form-column{background:#f5f2e9}
+.entry-home-page{min-height:100vh;min-height:100svh}
+.entry-choice-card{width:min(100%,480px);padding:clamp(24px,4vw,42px);border:3px solid #151515;background:#fff;box-shadow:8px 8px 0 #151515}
+.entry-choice-card h2{margin:22px 0 8px;color:#151515;font-size:clamp(27px,3vw,38px);font-weight:950;letter-spacing:-.045em;line-height:1.05}
+.entry-choice-card>p{margin:0;color:#4b4b4b;font-size:14px;line-height:1.6}
+.entry-choice-actions{display:grid;gap:13px;margin-top:26px}
+.entry-choice-button{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:12px 16px;border:3px solid #151515;box-shadow:4px 4px 0 #151515;color:#151515;font-size:14px;font-weight:950;text-decoration:none;transition:transform .16s ease,box-shadow .16s ease}
+.entry-choice-button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #151515}
+.entry-choice-button:focus-visible{outline:3px solid #4c1d95;outline-offset:4px}
+.entry-choice-button-primary{background:#d4ff3f}
+.entry-choice-button-secondary{background:#a78bfa}
 .student-form,.entry-returning{border:3px solid #151515;border-radius:2px;background:#fff;box-shadow:8px 8px 0 #151515}
 .student-form h2,.entry-returning h2{color:#151515;font-weight:950;letter-spacing:-.045em}
 .student-form input,.student-form select,.student-form textarea{border:2px solid #151515;border-radius:2px;background:#fff;color:#151515}

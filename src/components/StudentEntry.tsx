@@ -1,6 +1,7 @@
 'use client';
 
 import { FormEvent, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useStudentState } from '@/hooks/useStudentState';
 
@@ -75,11 +76,12 @@ function DesktopBackendSettings({ open, origin, onClose, onSaved }: {
   );
 }
 
-export function StudentEntry() {
+export function StudentEntry({ initialMode = 'register' }: { initialMode?: 'choice' | 'register' | 'login' }) {
   const router = useRouter();
   const session = useStudentState();
   const [submitting, setSubmitting] = useState(false);
-  const [mode, setMode] = useState<'register' | 'login'>('register');
+  const [mode, setMode] = useState<'register' | 'login'>(initialMode === 'login' ? 'login' : 'register');
+  const [showChoices, setShowChoices] = useState(initialMode === 'choice');
   const [message, setMessage] = useState('');
   const [cpf, setCpf] = useState('');
   const [cpfPending, setCpfPending] = useState(false);
@@ -92,7 +94,10 @@ export function StudentEntry() {
 
   useEffect(() => setDesktop(window.metaLabDesktop?.enabled === true), []);
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get('modo') === 'entrar') setMode('login');
+    if (new URLSearchParams(window.location.search).get('modo') === 'entrar') {
+      setMode('login');
+      setShowChoices(false);
+    }
   }, []);
   useEffect(() => {
     if (!session.loading && session.authenticated === true && session.student?.cpfStatus === 'expired') {
@@ -169,6 +174,24 @@ export function StudentEntry() {
           <button className="button button-primary button-wide" onClick={() => router.push(desktop ? '/missoes' : '/dashboard')}>
             Continuar minha formação <span aria-hidden="true">→</span>
           </button>
+        </div>
+        {desktop && <DesktopBackendSettings open={settingsOpen} origin={backendOrigin} onClose={() => setSettingsOpen(false)} onSaved={value => { setBackendOrigin(value); setSettingsOpen(false); }} />}
+      </>
+    );
+  }
+
+  if (showChoices) {
+    return (
+      <>
+        <div className="entry-choice-card">
+          <span className="section-tag">ACESSO À FORMAÇÃO</span>
+          <h2>Bem-vindo ao CaféFlow Lab.</h2>
+          <p>Escolha como deseja continuar.</p>
+          <div className="entry-choice-actions">
+            <Link className="entry-choice-button entry-choice-button-primary" href="/cadastro">Cadastrar-se <span aria-hidden="true">→</span></Link>
+            <Link className="entry-choice-button entry-choice-button-secondary" href="/entrar">Entrar <span aria-hidden="true">→</span></Link>
+          </div>
+          {desktop && <DesktopServerAccess origin={backendOrigin} onOpen={() => setSettingsOpen(true)} />}
         </div>
         {desktop && <DesktopBackendSettings open={settingsOpen} origin={backendOrigin} onClose={() => setSettingsOpen(false)} onSaved={value => { setBackendOrigin(value); setSettingsOpen(false); }} />}
       </>
@@ -264,7 +287,7 @@ export function StudentEntry() {
       <p className="form-message" role="alert" aria-live="polite">{message}</p>
       {regularizationUrl && <a className="student-regularization-link" href={regularizationUrl} target="_blank" rel="noreferrer">Abrir regularização do CPF no CaféFlow Lab ↗</a>}
       <p className="privacy-copy">{desktop ? 'No aplicativo Desktop, missões e respostas ficam criptografadas neste dispositivo e sincronizam com o curso quando houver conexão.' : 'Seus dados são usados para acompanhar sua participação e seus projetos na turma.'} O CPF é armazenado como resumo criptográfico e a senha nunca fica salva em texto aberto.</p>
-      <p className="privacy-copy">{mode === 'register' ? 'Já tem conta?' : 'Ainda não tem uma conta?'} <button type="button" className="text-button entry-mode-toggle" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); setRegularizationUrl(''); setCpfPending(false); setCpf(''); }}>{mode === 'register' ? 'Entrar' : 'Criar conta'}</button></p>
+      <p className="privacy-copy">{mode === 'register' ? 'Já tem conta?' : 'Ainda não tem uma conta?'} <Link className="entry-mode-toggle" href={mode === 'register' ? '/entrar' : '/cadastro'}>{mode === 'register' ? 'Entrar' : 'Criar conta'}</Link></p>
     </form>
     {desktop && <DesktopBackendSettings open={settingsOpen} origin={backendOrigin} onClose={() => setSettingsOpen(false)} onSaved={value => { setBackendOrigin(value); setSettingsOpen(false); }} />}
     </>
