@@ -17,14 +17,37 @@ export async function GET(request: NextRequest) {
   if (!token) return json({ active: false });
 
   try {
-    const student = await findStudentBySessionToken(token);
+    const student = await findStudentBySessionToken(token, { allowExpiredCpfPending: true });
     if (!student) {
       const response = json({ active: false });
       clearSessionCookie(response);
       return response;
     }
+    if (student.cpfStatus === 'expired') {
+      return json({
+        active: true,
+        restricted: true,
+        student: {
+          id: student.id,
+          displayName: student.displayName,
+          cpfStatus: student.cpfStatus,
+          cpfExpiresAt: student.cpfExpiresAt,
+          cpfSecondsRemaining: student.cpfSecondsRemaining
+        }
+      });
+    }
     const classroom = await getStudentClass(student.id);
-    return json({ active: true, enrolled: Boolean(classroom), student: { id: student.id, displayName: student.displayName } });
+    return json({
+      active: true,
+      enrolled: Boolean(classroom),
+      student: {
+        id: student.id,
+        displayName: student.displayName,
+        cpfStatus: student.cpfStatus,
+        cpfExpiresAt: student.cpfExpiresAt,
+        cpfSecondsRemaining: student.cpfSecondsRemaining
+      }
+    });
   } catch (error) {
     const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNEXPECTED';
     console.error(`session.read failed (${code})`);

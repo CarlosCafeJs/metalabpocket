@@ -58,10 +58,10 @@ export async function POST(request: NextRequest) {
 
   try {
     const parsed = studentRegistrationSchema.safeParse(await readJson(request, 8192));
-    if (!parsed.success) return json({ error: 'Confira nome, e-mail, CPF, data de nascimento e senha (mínimo de 12 caracteres).'}, 400);
+    if (!parsed.success) return json({ error: 'Confira nome, e-mail, CPF ou a opção de pendência, data de nascimento e senha (mínimo de 12 caracteres).'}, 400);
 
     const [cpfDigest, passwordHash] = await Promise.all([
-      Promise.resolve(hashStudentCpf(parsed.data.cpf)),
+      parsed.data.cpfPending ? Promise.resolve(null) : Promise.resolve(hashStudentCpf(parsed.data.cpf)),
       hashStudentPassword(parsed.data.password)
     ]);
     const result = await registerStudentAccountWithSession({
@@ -78,6 +78,9 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     if (error instanceof Response) return thrownResponse(error);
     if (error instanceof Error && error.message === 'STUDENT_CREDENTIALS_ALREADY_REGISTERED') {
+      return json({ error: 'Já existe uma conta ativa com esse e-mail ou CPF. Entre com sua senha.' }, 409);
+    }
+    if (error && typeof error === 'object' && 'code' in error && String(error.code) === '23505') {
       return json({ error: 'Já existe uma conta ativa com esse e-mail ou CPF. Entre com sua senha.' }, 409);
     }
     if (error instanceof Error && error.message === 'STUDENT_CPF_PEPPER_NOT_CONFIGURED') {

@@ -1,7 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { studentLoginSchema, studentRegistrationSchema, readJson } from '@/server/validation';
+import { desktopStudentRegistrationSchema, studentLoginSchema, readJson } from '@/server/validation';
 import { desktopClaimsCookie, isDesktopSameOrigin, setDesktopCookie } from '@/server/desktop/auth';
 import { getProvisionWithPendingAnswers, saveProvision, updateRecoveredProvision, type DesktopModule } from '@/server/desktop/store';
 import { DesktopBackendError, requestDesktopBackend, resolveDesktopBackend, verifyMetaLabDesktopBackend } from '@/server/desktop/backend';
@@ -11,7 +11,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const noStore = { 'Cache-Control': 'no-store' };
 const connectSchema = z.discriminatedUnion('action', [
-  studentRegistrationSchema.extend({ action: z.literal('register'), backendUrl: z.string().max(300).optional() }).strict(),
+  desktopStudentRegistrationSchema,
   studentLoginSchema.extend({ action: z.literal('login'), backendUrl: z.string().max(300).optional() }).strict()
 ]);
 
@@ -52,11 +52,20 @@ export async function POST(request: NextRequest) {
     const login = await requestDesktopBackend(backend, registration ? '/api/students' : '/api/session', {
       method: 'POST', headers: { ...remoteHeaders, 'Content-Type': 'application/json' },
       body: JSON.stringify(registration
-        ? { name: body.name, email: body.email, birthDate: body.birthDate, cpf: body.cpf, password: body.password, website: '' }
+        ? { name: body.name, email: body.email, birthDate: body.birthDate, cpf: body.cpf, cpfPending: body.cpfPending, password: body.password, website: '' }
         : { identifier: body.identifier, password: body.password }),
       timeoutMs: 15_000
     });
-    const loginBody = parseBackendJson(login.text) as { student?: { id?: string; displayName?: string }; error?: string } | null;
+    const loginBody = parseBackendJson(login.text) as {
+      student?: {
+        id?: string;
+        displayName?: string;
+        cpfStatus?: 'complete' | 'pending' | 'expired' | 'unknown';
+        cpfExpiresAt?: string | null;
+        cpfSecondsRemaining?: number | null;
+      };
+      error?: string
+    } | null;
     if (login.status === 401) throw new DesktopBackendError('authentication');
     if (login.status === 409) return NextResponse.json({ error: loginBody?.error || 'Já existe uma conta ativa com esse e-mail ou CPF.' }, { status: 409, headers: noStore });
     if (login.status === 400) return NextResponse.json({ error: loginBody?.error || 'Confira os dados informados.' }, { status: 400, headers: noStore });
@@ -68,6 +77,13 @@ export async function POST(request: NextRequest) {
     const cookie = setCookies.map(item => item.split(';', 1)[0]).find(item => item.startsWith('metalab_session='));
     const remoteToken = cookie?.slice('metalab_session='.length) || '';
     if (!/^[A-Za-z0-9_-]{43}$/u.test(remoteToken)) throw new DesktopBackendError('incompatible');
+    if (loginBody.student.cpfStatus === 'expired') {
+      const regularizationUrl = new URL('/regularizar-cpf', backend.origin).toString();
+      return NextResponse.json({
+        error: 'O prazo para informar seu CPF terminou. Regularize o cadastro no CaféFlow Lab e depois entre novamente no Desktop.',
+        regularizationUrl
+      }, { status: 403, headers: noStore });
+    }
 
     const pendingProvision = getProvisionWithPendingAnswers(loginBody.student.id);
     if (pendingProvision) {
@@ -87,7 +103,12 @@ export async function POST(request: NextRequest) {
       if (recoveryResponse.status !== 200 || !recovery?.recovered || recovery.provisionId !== pendingProvision.id || !recovery.syncToken || recovery.classId !== pendingProvision.classId || !recovery.expiresAt || Date.parse(recovery.expiresAt) <= Date.now()) {
         throw new DesktopBackendError('incompatible');
       }
-      updateRecoveredProvision({ id: pendingProvision.id, remoteToken, syncToken: recovery.syncToken, expiresAt: recovery.expiresAt });
+      updateRecoveredProvision({
+        id: pendingProvision.id, remoteToken, syncToken: recovery.syncToken, expiresAt: recovery.expiresAt,
+        cpfStatus: loginBody.student.cpfStatus,
+        cpfExpiresAt: loginBody.student.cpfExpiresAt,
+        cpfSecondsRemaining: loginBody.student.cpfSecondsRemaining
+      });
       const expiresAt = Date.parse(recovery.expiresAt);
       const claims = desktopClaimsCookie(loginBody.student.id, pendingProvision.id, expiresAt);
       const response = NextResponse.json({ student: { id: loginBody.student.id, displayName: loginBody.student.displayName }, enrolled: true, provisioned: true, recovered: true, expiresAt: recovery.expiresAt }, { headers: noStore });
@@ -115,7 +136,14 @@ export async function POST(request: NextRequest) {
     if (provisionResponse.status !== 200 || !provision.provisionId || !provision.syncToken || !provision.classId || !provision.expiresAt || !Array.isArray(provision.modules) || provision.student?.id !== loginBody.student.id) {
       throw new DesktopBackendError('incompatible');
     }
-    saveProvision({ id: provision.provisionId, studentId: loginBody.student.id, studentName: loginBody.student.displayName, classId: provision.classId, backendUrl: backend.origin, remoteToken, syncToken: provision.syncToken, expiresAt: provision.expiresAt, modules: provision.modules, versions: provision.versions || {} });
+    saveProvision({
+      id: provision.provisionId, studentId: loginBody.student.id, studentName: loginBody.student.displayName,
+      classId: provision.classId, backendUrl: backend.origin, remoteToken, syncToken: provision.syncToken,
+      expiresAt: provision.expiresAt, modules: provision.modules, versions: provision.versions || {},
+      cpfStatus: loginBody.student.cpfStatus,
+      cpfExpiresAt: loginBody.student.cpfExpiresAt,
+      cpfSecondsRemaining: loginBody.student.cpfSecondsRemaining
+    });
     const expiresAt = Date.parse(provision.expiresAt);
     const claims = desktopClaimsCookie(loginBody.student.id, provision.provisionId, expiresAt);
     const response = NextResponse.json({ student: { id: loginBody.student.id, displayName: loginBody.student.displayName }, enrolled: true, provisioned: true, expiresAt: provision.expiresAt }, { headers: noStore });
@@ -123,7 +151,7 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...Object.fromEntries(error.headers), ...noStore } });
-    if (error instanceof z.ZodError) return NextResponse.json({ error: 'Confira os dados de acesso. Novas contas precisam de nome, e-mail, CPF, nascimento e senha com 12 caracteres.' }, { status: 400, headers: noStore });
+    if (error instanceof z.ZodError) return NextResponse.json({ error: 'Confira os dados de acesso. Novas contas precisam de nome, e-mail, nascimento e senha com 12 caracteres, além de um CPF válido ou da opção de pendência.' }, { status: 400, headers: noStore });
     if (error instanceof DesktopBackendError) return backendFailure(error);
     const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : 'UNEXPECTED';
     console.error(`desktop.connect failed (${code})`);

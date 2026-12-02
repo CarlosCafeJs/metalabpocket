@@ -5,6 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 export type StudentSummary = {
   id: string;
   displayName: string;
+  cpfStatus?: 'complete' | 'pending' | 'expired' | 'unknown';
+  cpfExpiresAt?: string | null;
+  cpfSecondsRemaining?: number | null;
 };
 
 export type BusinessProfile = {
@@ -50,7 +53,17 @@ function readStudent(payload: Record<string, unknown>): StudentSummary | null {
       : typeof source.name === 'string'
         ? source.name.split(/\s+/)[0]
         : '';
-  return id && displayName ? { id, displayName } : null;
+  const cpfStatus = source.cpfStatus === 'complete' || source.cpfStatus === 'pending'
+    || source.cpfStatus === 'expired' || source.cpfStatus === 'unknown'
+    ? source.cpfStatus
+    : 'unknown';
+  return id && displayName ? {
+    id,
+    displayName,
+    cpfStatus,
+    cpfExpiresAt: typeof source.cpfExpiresAt === 'string' ? source.cpfExpiresAt : null,
+    cpfSecondsRemaining: typeof source.cpfSecondsRemaining === 'number' ? source.cpfSecondsRemaining : null
+  } : null;
 }
 
 function readBusiness(payload: unknown): BusinessProfile | null {
@@ -138,8 +151,37 @@ export function useStudentState() {
         setState({ student, business: null, progress: null, enrolled: payload.enrolled === true, desktopBackendOrigin: typeof payload.backendOrigin === 'string' ? payload.backendOrigin : null });
         return;
       }
+      const sessionResponse = await fetch('/api/session', { cache: 'no-store', credentials: 'same-origin' });
+      if (sessionResponse.status === 401) {
+        setState(emptyState);
+        setAuthenticated(false);
+        return;
+      }
+      if (!sessionResponse.ok) throw new Error('Não foi possível recuperar sua sessão.');
+      const sessionPayload = await sessionResponse.json() as Record<string, unknown>;
+      const sessionStudent = readStudent(sessionPayload);
+      if (sessionPayload.active !== true || !sessionStudent) {
+        setState(emptyState);
+        setAuthenticated(false);
+        return;
+      }
+      if (sessionStudent.cpfStatus === 'expired') {
+        setAuthenticated(true);
+        setState({ ...emptyState, student: sessionStudent });
+        return;
+      }
       const response = await fetch('/api/me', { cache: 'no-store', credentials: 'same-origin' });
       if (response.status === 401) {
+        const latestSession = await fetch('/api/session', { cache: 'no-store', credentials: 'same-origin' }).catch(() => null);
+        if (latestSession?.ok) {
+          const latestPayload = await latestSession.json() as Record<string, unknown>;
+          const latestStudent = readStudent(latestPayload);
+          if (latestPayload.active === true && latestStudent?.cpfStatus === 'expired') {
+            setState({ ...emptyState, student: latestStudent });
+            setAuthenticated(true);
+            return;
+          }
+        }
         setState(emptyState);
         setAuthenticated(false);
         return;
@@ -148,6 +190,11 @@ export function useStudentState() {
       const payload = await response.json() as Record<string, unknown>;
       const student = readStudent(payload);
       if (!student) throw new Error('A sessão recebida está incompleta.');
+      if (sessionStudent.cpfStatus !== 'unknown') {
+        if (student.cpfStatus === 'unknown') student.cpfStatus = sessionStudent.cpfStatus;
+        student.cpfExpiresAt = sessionStudent.cpfExpiresAt;
+        student.cpfSecondsRemaining = sessionStudent.cpfSecondsRemaining;
+      }
       const enrolled = payload.enrolled === true;
       setAuthenticated(true);
       setState({ student, business: enrolled ? readBusiness(payload.business) : null, progress: enrolled ? readProgress(payload) : null, enrolled, desktopBackendOrigin: null });

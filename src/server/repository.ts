@@ -9,6 +9,9 @@ export type StudentSummary = {
   id: string;
   displayName: string;
   createdAt: string;
+  cpfStatus?: 'complete' | 'pending' | 'expired' | 'unknown';
+  cpfExpiresAt?: string | null;
+  cpfSecondsRemaining?: number | null;
 };
 
 export type TeacherStudentSummary = {
@@ -91,6 +94,9 @@ type StudentRow = {
   full_name: string;
   created_at: Date | string;
   photo_sharing_consent: boolean;
+  cpf_status?: 'complete' | 'pending' | 'expired' | 'unknown';
+  cpf_pending_expires_at?: Date | string | null;
+  cpf_seconds_remaining?: number | string | null;
 };
 
 type BusinessRow = {
@@ -146,10 +152,16 @@ const toIso = (value: Date | string) => value instanceof Date ? value.toISOStrin
 const displayName = (fullName: string) => fullName.trim().split(/\s+/u)[0] || 'estudante';
 
 function mapStudent(row: StudentRow): StudentSummary {
+  const seconds = row.cpf_seconds_remaining === null || row.cpf_seconds_remaining === undefined
+    ? null
+    : Number(row.cpf_seconds_remaining);
   return {
     id: row.id,
     displayName: displayName(row.full_name),
     createdAt: toIso(row.created_at),
+    cpfStatus: row.cpf_status ?? 'unknown',
+    cpfExpiresAt: row.cpf_pending_expires_at ? toIso(row.cpf_pending_expires_at) : null,
+    cpfSecondsRemaining: seconds !== null && Number.isFinite(seconds) ? seconds : null
   };
 }
 
@@ -491,7 +503,7 @@ export async function registerStudentAccountWithSession(input: {
   name: string;
   email: string;
   birthDate: string;
-  cpfDigest: string;
+  cpfDigest: string | null;
   passwordHash: string;
   privacyNoticeVersion: string;
 }) {
@@ -503,18 +515,35 @@ export async function registerStudentAccountWithSession(input: {
     const duplicate = await client.query<{ id: string }>(`
       SELECT id FROM metalab_students
       WHERE archived_at IS NULL AND password_hash IS NOT NULL
-        AND (LOWER(email) = $1 OR cpf_digest = $2)
+        AND (LOWER(email) = $1 OR ($2::text IS NOT NULL AND cpf_digest = $2))
       LIMIT 1
     `, [input.email, input.cpfDigest]);
     if (duplicate.rowCount) throw new Error('STUDENT_CREDENTIALS_ALREADY_REGISTERED');
 
     const studentId = randomUUID();
     const inserted = await client.query<StudentRow>(`
+      WITH account_time AS (SELECT clock_timestamp() AS created_at)
       INSERT INTO metalab_students
         (id, full_name, email, birth_date, cpf_digest, password_hash, privacy_notice_version,
-         photo_sharing_consent, photo_sharing_consent_at, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, $7, FALSE, NULL, NOW())
-      RETURNING id, full_name, created_at, photo_sharing_consent
+         created_at, updated_at, photo_sharing_consent, photo_sharing_consent_at,
+         cpf_pending_since, cpf_pending_expires_at, cpf_regularized_at)
+      SELECT $1, $2, $3, $4, $5, $6, $7, account_time.created_at, account_time.created_at,
+         FALSE, NULL,
+         CASE WHEN $5::text IS NULL THEN account_time.created_at ELSE NULL END,
+         CASE WHEN $5::text IS NULL THEN account_time.created_at + INTERVAL '24 hours' ELSE NULL END,
+         NULL
+      FROM account_time
+      RETURNING id, full_name, created_at, photo_sharing_consent,
+        CASE
+          WHEN cpf_digest IS NOT NULL THEN 'complete'
+          WHEN cpf_pending_expires_at <= clock_timestamp() THEN 'expired'
+          WHEN cpf_pending_expires_at IS NOT NULL THEN 'pending'
+          ELSE 'unknown'
+        END AS cpf_status,
+        cpf_pending_expires_at,
+        CASE WHEN cpf_digest IS NULL AND cpf_pending_expires_at IS NOT NULL
+          THEN GREATEST(0, CEIL(EXTRACT(EPOCH FROM (cpf_pending_expires_at - clock_timestamp()))))::integer
+          ELSE NULL END AS cpf_seconds_remaining
     `, [studentId, input.name, input.email, input.birthDate, input.cpfDigest, input.passwordHash, input.privacyNoticeVersion]);
     const student = mapStudent(inserted.rows[0]);
     await client.query(`
@@ -531,7 +560,17 @@ export async function authenticateStudentWithPassword(identifier: string, passwo
   const isCpf = /^\d[\d.\-\s]{9,16}$/u.test(normalized);
   const digest = isCpf ? hashStudentCpf(normalized) : null;
   const result = await getPool().query<StudentRow & { password_hash: string }>(`
-    SELECT id, full_name, created_at, photo_sharing_consent, password_hash
+    SELECT id, full_name, created_at, photo_sharing_consent, password_hash,
+      CASE
+        WHEN cpf_digest IS NOT NULL THEN 'complete'
+        WHEN cpf_pending_expires_at <= clock_timestamp() THEN 'expired'
+        WHEN cpf_pending_expires_at IS NOT NULL THEN 'pending'
+        ELSE 'unknown'
+      END AS cpf_status,
+      cpf_pending_expires_at,
+      CASE WHEN cpf_digest IS NULL AND cpf_pending_expires_at IS NOT NULL
+        THEN GREATEST(0, CEIL(EXTRACT(EPOCH FROM (cpf_pending_expires_at - clock_timestamp()))))::integer
+        ELSE NULL END AS cpf_seconds_remaining
     FROM metalab_students
     WHERE archived_at IS NULL AND password_hash IS NOT NULL
       AND ${isCpf ? 'cpf_digest = $1' : 'LOWER(email) = $1'}
@@ -552,7 +591,7 @@ export async function authenticateStudentWithPassword(identifier: string, passwo
   return { student: mapStudent(row), token: session.token };
 }
 
-export async function findStudentBySessionToken(token: string) {
+export async function findStudentBySessionToken(token: string, options: { allowExpiredCpfPending?: boolean } = {}) {
   if (!isSessionToken(token)) return null;
   const tokenHash = hashSessionToken(token);
   const result = await getPool().query<StudentRow>(`
@@ -565,15 +604,60 @@ export async function findStudentBySessionToken(token: string) {
         AND EXISTS (
           SELECT 1 FROM metalab_students student
           WHERE student.id = metalab_student_sessions.student_id AND student.password_hash IS NOT NULL
+            AND ($2::boolean OR student.cpf_digest IS NOT NULL OR student.cpf_pending_expires_at > NOW())
         )
       RETURNING student_id
     )
-    SELECT student.id, student.full_name, student.created_at, student.photo_sharing_consent
+    SELECT student.id, student.full_name, student.created_at, student.photo_sharing_consent,
+      CASE
+        WHEN student.cpf_digest IS NOT NULL THEN 'complete'
+        WHEN student.cpf_pending_expires_at IS NULL THEN 'unknown'
+        WHEN student.cpf_pending_expires_at <= clock_timestamp() THEN 'expired'
+        ELSE 'pending'
+      END AS cpf_status,
+      student.cpf_pending_expires_at,
+      CASE WHEN student.cpf_digest IS NULL AND student.cpf_pending_expires_at IS NOT NULL
+        THEN GREATEST(0, CEIL(EXTRACT(EPOCH FROM (student.cpf_pending_expires_at - clock_timestamp()))))::integer
+        ELSE NULL END AS cpf_seconds_remaining
     FROM active_session session
     JOIN metalab_students student ON student.id = session.student_id
     WHERE student.archived_at IS NULL AND student.password_hash IS NOT NULL
-  `, [tokenHash]);
+      AND ($2::boolean OR student.cpf_digest IS NOT NULL OR student.cpf_pending_expires_at > NOW())
+  `, [tokenHash, options.allowExpiredCpfPending === true]);
   return result.rows[0] ? mapStudent(result.rows[0]) : null;
+}
+
+export async function regularizeStudentCpfForSession(token: string, cpfDigest: string) {
+  if (!isSessionToken(token)) return 'invalid_session' as const;
+  return transaction(async client => {
+    const current = await client.query<{
+      id: string;
+      cpf_digest: string | null;
+      cpf_pending_since: Date | string | null;
+      cpf_pending_expires_at: Date | string | null;
+    }>(`
+      SELECT student.id, student.cpf_digest, student.cpf_pending_since, student.cpf_pending_expires_at
+      FROM metalab_student_sessions session
+      JOIN metalab_students student ON student.id=session.student_id
+      WHERE session.token_hash=$1 AND session.revoked_at IS NULL AND session.expires_at>NOW()
+        AND student.archived_at IS NULL AND student.password_hash IS NOT NULL
+      FOR UPDATE OF session, student
+    `, [hashSessionToken(token)]);
+    const row = current.rows[0];
+    if (!row) return 'invalid_session' as const;
+    if (row.cpf_digest) return 'already_regularized' as const;
+    if (!row.cpf_pending_since || !row.cpf_pending_expires_at) return 'not_pending' as const;
+
+    const updated = await client.query(`
+      UPDATE metalab_students
+      SET cpf_digest=$2, cpf_pending_since=NULL, cpf_pending_expires_at=NULL,
+          cpf_regularized_at=clock_timestamp(), updated_at=clock_timestamp()
+      WHERE id=$1 AND cpf_digest IS NULL AND cpf_pending_since IS NOT NULL
+        AND cpf_pending_expires_at IS NOT NULL
+      RETURNING id
+    `, [row.id, cpfDigest]);
+    return updated.rows[0] ? 'regularized' as const : 'not_pending' as const;
+  });
 }
 
 /** Authenticates a student only when they belong to an active classroom. */
@@ -599,16 +683,41 @@ export async function getActiveStudentSessionExpiry(token: string) {
   return result.rows[0] ? toIso(result.rows[0].expires_at) : null;
 }
 
+export async function getStudentDesktopProvisionExpiry(studentId: string) {
+  const result = await getPool().query<{ expires_at: Date | string }>(`
+    SELECT CASE
+      WHEN student.cpf_digest IS NOT NULL THEN NOW() + INTERVAL '7 days'
+      ELSE LEAST(NOW() + INTERVAL '7 days', student.cpf_pending_expires_at)
+    END AS expires_at
+    FROM metalab_students student
+    WHERE student.id=$1 AND student.archived_at IS NULL AND student.password_hash IS NOT NULL
+      AND (student.cpf_digest IS NOT NULL OR student.cpf_pending_expires_at>NOW())
+  `, [studentId]);
+  return result.rows[0] ? toIso(result.rows[0].expires_at) : null;
+}
+
 export async function findStudentByDesktopSyncToken(token: string) {
   if (!/^[A-Za-z0-9_-]{43}$/u.test(token)) return null;
   const tokenHash = createHash('sha256').update(token, 'utf8').digest('hex');
   const result = await getPool().query<StudentRow & { class_id: string; provision_id: string }>(`
-    SELECT student.id,student.full_name,student.created_at,student.photo_sharing_consent,provision.class_id,provision.id provision_id
+    SELECT student.id,student.full_name,student.created_at,student.photo_sharing_consent,
+      CASE
+        WHEN student.cpf_digest IS NOT NULL THEN 'complete'
+        WHEN student.cpf_pending_expires_at IS NULL THEN 'unknown'
+        WHEN student.cpf_pending_expires_at <= clock_timestamp() THEN 'expired'
+        ELSE 'pending'
+      END AS cpf_status,
+      student.cpf_pending_expires_at,
+      CASE WHEN student.cpf_digest IS NULL AND student.cpf_pending_expires_at IS NOT NULL
+        THEN GREATEST(0, CEIL(EXTRACT(EPOCH FROM (student.cpf_pending_expires_at - clock_timestamp()))))::integer
+        ELSE NULL END AS cpf_seconds_remaining,
+      provision.class_id,provision.id provision_id
     FROM metalab_desktop_provisions provision
     JOIN metalab_students student ON student.id=provision.student_id AND student.archived_at IS NULL AND student.password_hash IS NOT NULL
     JOIN metalab_student_class_assignments assignment
       ON assignment.student_id=student.id AND assignment.class_id=provision.class_id
     WHERE provision.sync_token_hash=$1 AND provision.revoked_at IS NULL AND provision.expires_at>NOW()
+      AND (student.cpf_digest IS NOT NULL OR student.cpf_pending_expires_at>NOW())
     LIMIT 1
   `, [tokenHash]);
   return result.rows[0] ? { student: mapStudent(result.rows[0]), classId: result.rows[0].class_id, provisionId: result.rows[0].provision_id } : null;
@@ -620,10 +729,17 @@ export async function renewDesktopProvisionAfterStudentLogin(input: {
   provisionId: string; studentId: string; newTokenHash: string;
 }) {
   return transaction(async client => {
-    const provision = await client.query<{ class_id: string }>(`
-      SELECT class_id FROM metalab_desktop_provisions
-      WHERE id=$1 AND student_id=$2 AND revoked_at IS NULL
-      FOR UPDATE
+    const provision = await client.query<{ class_id: string; expires_at: Date | string }>(`
+      SELECT provision.class_id,
+        CASE WHEN student.cpf_digest IS NULL
+          THEN LEAST(NOW() + INTERVAL '7 days', student.cpf_pending_expires_at)
+          ELSE NOW() + INTERVAL '7 days'
+        END AS expires_at
+      FROM metalab_desktop_provisions provision
+      JOIN metalab_students student ON student.id=provision.student_id
+      WHERE provision.id=$1 AND provision.student_id=$2 AND provision.revoked_at IS NULL
+        AND student.archived_at IS NULL AND (student.cpf_digest IS NOT NULL OR student.cpf_pending_expires_at>NOW())
+      FOR UPDATE OF provision, student
     `, [input.provisionId, input.studentId]);
     if (!provision.rows[0]) return null;
 
@@ -634,7 +750,7 @@ export async function renewDesktopProvisionAfterStudentLogin(input: {
     `, [input.studentId, provision.rows[0].class_id]);
     if (!membership.rowCount) return null;
 
-    const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+    const expiresAt = toIso(provision.rows[0].expires_at);
     const updated = await client.query(`
       UPDATE metalab_desktop_provisions
       SET sync_token_hash=$3, expires_at=$4

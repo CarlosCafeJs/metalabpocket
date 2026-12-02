@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { classroomMissionHash } from '@/domain/classroom-snapshot';
-import { applyDesktopMissionOperation, findEnrolledStudentBySessionToken, findStudentByDesktopSyncToken, getStudentClass, getPublishedClassroomMissionTasks, listClassroomForStudent, renewDesktopProvisionAfterStudentLogin } from '@/server/repository';
+import { applyDesktopMissionOperation, findEnrolledStudentBySessionToken, findStudentByDesktopSyncToken, getStudentClass, getPublishedClassroomMissionTasks, getStudentDesktopProvisionExpiry, listClassroomForStudent, renewDesktopProvisionAfterStudentLogin } from '@/server/repository';
 import { readSessionToken } from '@/server/session';
 import { getPool } from '@/server/db';
 import { readJson, sameOrigin } from '@/server/validation';
@@ -37,7 +37,8 @@ export async function POST(request: NextRequest) {
         getStudentClass(student.id), listClassroomForStudent(student.id)
       ]);
       if (!classroom) return NextResponse.json({ error: 'Entre em uma turma para preparar o modo offline.' }, { status: 403, headers: noStore });
-      const expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+      const expiresAt = await getStudentDesktopProvisionExpiry(student.id);
+      if (!expiresAt) return NextResponse.json({ error: 'A sessão expirou ou o prazo do CPF terminou.' }, { status: 401, headers: noStore });
       const syncToken = randomBytes(32).toString('base64url');
       const syncTokenHash = createHash('sha256').update(syncToken).digest('hex');
       const modules = classroomModules.map(module => ({ ...module, missions: module.missions.filter(mission => mission.isPublished && mission.tasks.length > 0 && mission.tasks.every(task => !task.submissions?.length)) })).filter(module => module.missions.length > 0);
@@ -47,7 +48,21 @@ export async function POST(request: NextRequest) {
         INSERT INTO metalab_desktop_provisions(id,student_id,class_id,sync_token_hash,mission_hashes,expires_at)
         VALUES($1,$2,$3,$4,$5::jsonb,$6)
       `, [provisionId, student.id, classroom.id, syncTokenHash, JSON.stringify(hashes), expiresAt]);
-      return NextResponse.json({ provisionId, syncToken, student: { id: student.id, displayName: student.displayName }, classId: classroom.id, expiresAt, modules, versions: hashes }, { headers: noStore });
+      return NextResponse.json({
+        provisionId,
+        syncToken,
+        student: {
+          id: student.id,
+          displayName: student.displayName,
+          cpfStatus: student.cpfStatus,
+          cpfExpiresAt: student.cpfExpiresAt,
+          cpfSecondsRemaining: student.cpfSecondsRemaining
+        },
+        classId: classroom.id,
+        expiresAt,
+        modules,
+        versions: hashes
+      }, { headers: noStore });
     }
 
     const authorizationProbe = authorizeSchema.safeParse(body);

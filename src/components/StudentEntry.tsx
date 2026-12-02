@@ -7,6 +7,7 @@ import { useStudentState } from '@/hooks/useStudentState';
 type RegistrationResponse = {
   student?: { id?: string; displayName?: string };
   error?: string;
+  regularizationUrl?: string;
 };
 
 type DesktopConfigResponse = { backendOrigin?: string; error?: string };
@@ -80,12 +81,24 @@ export function StudentEntry() {
   const [submitting, setSubmitting] = useState(false);
   const [mode, setMode] = useState<'register' | 'login'>('register');
   const [message, setMessage] = useState('');
+  const [cpf, setCpf] = useState('');
+  const [cpfPending, setCpfPending] = useState(false);
+  const [cpfInfoOpen, setCpfInfoOpen] = useState(false);
+  const [regularizationUrl, setRegularizationUrl] = useState('');
   const [desktop, setDesktop] = useState(false);
   const [backendOrigin, setBackendOrigin] = useState('');
   const [settingsOpen, setSettingsOpen] = useState(false);
   const maximumBirthDate = useMemo(() => new Date().toISOString().slice(0, 10), []);
 
   useEffect(() => setDesktop(window.metaLabDesktop?.enabled === true), []);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('modo') === 'entrar') setMode('login');
+  }, []);
+  useEffect(() => {
+    if (!session.loading && session.authenticated === true && session.student?.cpfStatus === 'expired') {
+      router.replace('/regularizar-cpf');
+    }
+  }, [router, session.authenticated, session.loading, session.student?.cpfStatus]);
   useEffect(() => {
     if (!desktop) return;
     let active = true;
@@ -111,12 +124,14 @@ export function StudentEntry() {
     }
     setSubmitting(true);
     setMessage('');
+    setRegularizationUrl('');
     try {
       const credentials = mode === 'register'
         ? {
             name: String(data.get('name') ?? '').trim(),
             email: String(data.get('email') ?? '').trim(),
-            cpf: String(data.get('cpf') ?? '').trim(),
+            cpf: cpfPending ? '' : cpf.trim(),
+            cpfPending,
             birthDate: String(data.get('birthDate') ?? ''),
             password
           }
@@ -129,6 +144,7 @@ export function StudentEntry() {
       });
       const result = await response.json().catch(() => ({})) as RegistrationResponse;
       if (!response.ok || !result.student?.id) {
+        if (typeof result.regularizationUrl === 'string') setRegularizationUrl(result.regularizationUrl);
         throw new Error(result.error || 'Não foi possível registrar sua entrada.');
       }
       sessionStorage.setItem('metalab-pocket-entry', 'yes');
@@ -163,7 +179,7 @@ export function StudentEntry() {
     <>
     <form className="student-form" onSubmit={submit} noValidate>
       <span className="section-tag">ACESSO À FORMAÇÃO</span>
-      <h2>{mode === 'register' ? 'Crie sua conta.' : 'Entre na sua conta.'}</h2>
+      <h2>{mode === 'register' ? 'CADASTRE-SE.' : 'Entre na sua conta.'}</h2>
       <p className="form-intro">{mode === 'register' ? 'Use seus dados para acompanhar missões, atividades e projetos da sua turma.' : 'Acesse sua turma e continue de onde parou.'}</p>
 
       {mode === 'register' ? <>
@@ -173,8 +189,47 @@ export function StudentEntry() {
         <label htmlFor="student-email">E-mail</label>
         <input id="student-email" name="email" type="email" autoComplete="email" maxLength={254} required placeholder="voce@exemplo.com" />
 
-        <label htmlFor="student-cpf">CPF</label>
-        <input id="student-cpf" name="cpf" inputMode="numeric" autoComplete="off" minLength={11} maxLength={14} required placeholder="000.000.000-00" />
+        <div className="student-cpf-control">
+          <div className="student-cpf-heading">
+            <label htmlFor="student-cpf">CPF</label>
+            <button
+              className="student-cpf-info"
+              type="button"
+              aria-label="Informações sobre o CPF"
+              aria-expanded={cpfInfoOpen}
+              aria-controls="student-cpf-explanation"
+              onClick={() => setCpfInfoOpen(open => !open)}
+            ><span aria-hidden="true">i</span></button>
+          </div>
+          {cpfInfoOpen && <p id="student-cpf-explanation" className="student-cpf-explanation" role="note">O CPF é validado e armazenado como resumo criptográfico. Se não estiver com ele agora, você pode concluir o cadastro com acesso provisório por 24 horas.</p>}
+          <input
+            id="student-cpf"
+            name="cpf"
+            inputMode="numeric"
+            autoComplete="off"
+            minLength={11}
+            maxLength={14}
+            required={!cpfPending}
+            disabled={cpfPending}
+            value={cpf}
+            onChange={event => setCpf(event.target.value)}
+            placeholder="Digite seu CPF"
+          />
+          <label className="student-cpf-pending-option">
+            <input
+              type="checkbox"
+              name="cpfPending"
+              checked={cpfPending}
+              onChange={event => {
+                const checked = event.target.checked;
+                setCpfPending(checked);
+                if (checked) setCpf('');
+              }}
+            />
+            <span>Não estou com meu CPF agora. Comprometo-me a informá-lo em até 24 horas.</span>
+          </label>
+          {cpfPending && <p className="student-cpf-pending-copy">O prazo começa quando sua conta for criada. Durante esse período, seu acesso mantém as permissões normais de aluno; depois, você precisará regularizar o CPF para continuar.</p>}
+        </div>
 
         <label htmlFor="student-birth-date">Data de nascimento</label>
         <input id="student-birth-date" name="birthDate" type="date" autoComplete="bday" min="1900-01-01" max={maximumBirthDate} required />
@@ -201,8 +256,9 @@ export function StudentEntry() {
         {submitting ? 'Conectando…' : mode === 'register' ? 'Criar conta e entrar' : 'Entrar'}
       </button>
       <p className="form-message" role="alert" aria-live="polite">{message}</p>
+      {regularizationUrl && <a className="student-regularization-link" href={regularizationUrl} target="_blank" rel="noreferrer">Abrir regularização do CPF no CaféFlow Lab ↗</a>}
       <p className="privacy-copy">{desktop ? 'No aplicativo Desktop, missões e respostas ficam criptografadas neste dispositivo e sincronizam com o curso quando houver conexão.' : 'Seus dados são usados para acompanhar sua participação e seus projetos na turma.'} O CPF é armazenado como resumo criptográfico e a senha nunca fica salva em texto aberto.</p>
-      <p className="privacy-copy">{mode === 'register' ? 'Já tem uma conta?' : 'Ainda não tem uma conta?'} <button type="button" className="text-button entry-mode-toggle" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); }}>{mode === 'register' ? 'Entrar' : 'Criar conta'}</button></p>
+      <p className="privacy-copy">{mode === 'register' ? 'Já tem conta?' : 'Ainda não tem uma conta?'} <button type="button" className="text-button entry-mode-toggle" onClick={() => { setMode(mode === 'register' ? 'login' : 'register'); setMessage(''); setRegularizationUrl(''); setCpfPending(false); setCpf(''); }}>{mode === 'register' ? 'Entrar' : 'Criar conta'}</button></p>
     </form>
     {desktop && <DesktopBackendSettings open={settingsOpen} origin={backendOrigin} onClose={() => setSettingsOpen(false)} onSaved={value => { setBackendOrigin(value); setSettingsOpen(false); }} />}
     </>

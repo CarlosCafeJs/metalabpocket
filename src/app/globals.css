@@ -469,3 +469,59 @@
 .shell-brand span{margin-left:-4px;font-size:9px}
 .teacher-brand img{width:174px;height:58px;object-fit:cover;object-position:center}
 @media(max-width:560px){.entry-logo{width:min(280px,70vw);height:67px;margin-bottom:22px}.shell-brand img{width:116px;height:44px}.teacher-brand img{width:112px;height:42px}}
+
+/* CaféFlow Lab authentication — NeoBrutalist Arcade */
+.entry-page{background:#f5f2e9;color:#151515}
+.entry-story{background:#d4ff3f;color:#151515;border-right:3px solid #151515}
+.entry-story:before{background-image:linear-gradient(#15151512 2px,transparent 2px),linear-gradient(90deg,#15151512 2px,transparent 2px);background-size:36px 36px;mask-image:linear-gradient(transparent,#000)}
+.entry-logo{filter:none}
+.entry-overline{color:#151515}
+.entry-story h1 em{color:#4c1d95}
+.entry-story-content>p{color:#252525}
+.entry-stats{border-top:2px solid #15151555}
+.entry-stats strong,.entry-stats span{color:#151515}
+.entry-form-column{background:#f5f2e9}
+.student-form,.entry-returning{border:3px solid #151515;border-radius:2px;background:#fff;box-shadow:8px 8px 0 #151515}
+.student-form h2,.entry-returning h2{color:#151515;font-weight:950;letter-spacing:-.045em}
+.student-form input,.student-form select,.student-form textarea{border:2px solid #151515;border-radius:2px;background:#fff;color:#151515}
+.student-form input:focus,.student-form select:focus,.student-form textarea:focus{border-color:#151515;outline:3px solid #a78bfa;box-shadow:none}
+.student-form input:disabled{background:#e9e6dd;color:#585858;opacity:1}
+.student-form .button-primary,.cpf-regularization-card .button-primary{border:3px solid #151515;border-radius:2px;background:#a78bfa;color:#151515;box-shadow:4px 4px 0 #151515;font-weight:950}
+.student-form .button-primary:hover,.cpf-regularization-card .button-primary:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #151515}
+.student-form .button-primary:active,.cpf-regularization-card .button-primary:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #151515}
+.student-cpf-control{margin-top:17px}
+.student-cpf-heading{display:flex;align-items:center;gap:8px}
+.student-cpf-heading>label{margin:0;font-size:13px;font-weight:900}
+.student-form .student-cpf-info{display:grid;place-items:center;width:22px;min-height:22px;padding:0;border:2px solid #151515;border-radius:50%;background:#ffd84d;color:#151515;font-size:12px;font-weight:950;cursor:pointer}
+.student-cpf-explanation{margin:9px 0;padding:10px 12px;border:2px solid #151515;background:#e8ddff;color:#151515;font-size:12px;line-height:1.5}
+.student-cpf-control>input{margin-top:8px}
+.student-form .student-cpf-pending-option{display:grid;grid-template-columns:22px minmax(0,1fr);align-items:start;gap:9px;margin:12px 0 0;font-size:12px;font-weight:800;line-height:1.45}
+.student-form .student-cpf-pending-option input[type=checkbox]{width:19px;min-height:19px;height:19px;margin:1px 0 0;padding:0;accent-color:#a78bfa}
+.student-cpf-pending-copy{margin:9px 0 0;padding:10px 12px;border-left:4px solid #a78bfa;background:#f3efff;color:#28213b;font-size:11px;line-height:1.5}
+.student-regularization-link{display:block;margin:12px 0 0;color:#402180;font-size:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.entry-mode-toggle{color:#402180;font-weight:950;text-decoration:underline;text-underline-offset:3px}
+.cpf-pending-notice{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 18px;padding:12px 15px;border:2px solid #151515;background:#ffd84d;box-shadow:4px 4px 0 #151515;color:#151515}
+.cpf-pending-notice>span{display:grid;place-items:center;width:27px;height:27px;border:2px solid #151515;border-radius:50%;background:#fff;font-weight:950}
+.cpf-pending-notice p{display:grid;gap:3px;margin:0;font-size:12px;line-height:1.4}
+.cpf-pending-notice small{font-size:11px}
+.cpf-pending-notice>a{padding:8px 10px;border:2px solid #151515;background:#d4ff3f;color:#151515;font-size:11px;font-weight:950;text-decoration:none;white-space:nowrap}
+.cpf-pending-notice>a:hover{background:#a78bfa}
+.cpf-regularization-card{align-self:center}
+.cpf-regularization-form{display:grid;gap:10px}
+.cpf-regularization-form>label{font-size:13px;font-weight:900}
+.cpf-regularization-form>input{width:100%;min-height:48px;padding:12px 14px;border:2px solid #151515;border-radius:2px;background:#fff;color:#151515}
+.cpf-regularization-form>input:focus{outline:3px solid #a78bfa}
+.cpf-regularization-form>.button{margin-top:8px}
+.cpf-regularization-form .form-message{min-height:20px}
+.cpf-regularization-form>.text-button{justify-self:start}
+.cpf-regularization-privacy,.cpf-regularization-state{font-size:12px;line-height:1.55}
+.cpf-regularization-state{display:grid;gap:12px}
+.cpf-regularization-state p{margin:0}
+
+@media(max-width:820px){
+  .entry-story{border-right:0;border-bottom:3px solid #151515}
+}
+@media(max-width:560px){
+  .cpf-pending-notice{grid-template-columns:30px minmax(0,1fr);gap:9px;padding:11px}
+  .cpf-pending-notice>a{grid-column:2;justify-self:start}
+}

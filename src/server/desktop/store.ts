@@ -31,6 +31,9 @@ export type DesktopProvision = {
   remoteToken: string;
   syncToken: string;
   expiresAt: string;
+  cpfStatus?: 'complete' | 'pending' | 'expired' | 'unknown';
+  cpfExpiresAt?: string | null;
+  cpfSecondsRemaining?: number | null;
   modules: DesktopModule[];
   versions: Record<string, string>;
 };
@@ -225,7 +228,13 @@ export function saveProvision(input: DesktopProvision) {
         backend_url=excluded.backend_url,remote_token_enc=excluded.remote_token_enc,
         expires_at=excluded.expires_at`).run(
       input.id, input.studentId, encrypt(input.studentName), input.classId,
-      input.backendUrl, encrypt(JSON.stringify({ remoteToken: input.remoteToken, syncToken: input.syncToken })), input.expiresAt, now
+      input.backendUrl, encrypt(JSON.stringify({
+        remoteToken: input.remoteToken,
+        syncToken: input.syncToken,
+        cpfStatus: input.cpfStatus,
+        cpfExpiresAt: input.cpfExpiresAt,
+        cpfSecondsRemaining: input.cpfSecondsRemaining
+      })), input.expiresAt, now
     );
     const modulePayloads = new Map(input.modules.map(module => [module.id, module]));
     for (const module of input.modules) {
@@ -263,11 +272,20 @@ export function saveDesktopSecretValue(key: string, value: string) {
 export function getProvision(id: string) {
   const row = getDesktopDatabase().prepare(`SELECT * FROM desktop_provisions WHERE id=?`).get(id) as Record<string, unknown> | undefined;
   if (!row) return null;
-  const encryptedTokens = JSON.parse(decrypt(row.remote_token_enc as Uint8Array)) as { remoteToken: string; syncToken: string };
+  const encryptedTokens = JSON.parse(decrypt(row.remote_token_enc as Uint8Array)) as {
+    remoteToken: string;
+    syncToken: string;
+    cpfStatus?: DesktopProvision['cpfStatus'];
+    cpfExpiresAt?: string | null;
+    cpfSecondsRemaining?: number | null;
+  };
   return {
     id: String(row.id), studentId: String(row.student_id), studentName: decrypt(row.student_name_enc as Uint8Array),
     classId: String(row.class_id), backendUrl: String(row.backend_url),
-    remoteToken: encryptedTokens.remoteToken, syncToken: encryptedTokens.syncToken, expiresAt: String(row.expires_at)
+    remoteToken: encryptedTokens.remoteToken, syncToken: encryptedTokens.syncToken, expiresAt: String(row.expires_at),
+    cpfStatus: encryptedTokens.cpfStatus,
+    cpfExpiresAt: encryptedTokens.cpfExpiresAt ?? null,
+    cpfSecondsRemaining: encryptedTokens.cpfSecondsRemaining ?? null
   };
 }
 
@@ -284,12 +302,26 @@ export function getProvisionWithPendingAnswers(studentId: string) {
   return row ? getProvision(row.id) : null;
 }
 
-export function updateRecoveredProvision(input: { id: string; remoteToken: string; syncToken: string; expiresAt: string }) {
+export function updateRecoveredProvision(input: {
+  id: string;
+  remoteToken: string;
+  syncToken: string;
+  expiresAt: string;
+  cpfStatus?: DesktopProvision['cpfStatus'];
+  cpfExpiresAt?: string | null;
+  cpfSecondsRemaining?: number | null;
+}) {
   const db = getDesktopDatabase();
   withDesktopTransaction(() => {
     const result = db.prepare(`
       UPDATE desktop_provisions SET remote_token_enc=?,expires_at=? WHERE id=?
-    `).run(encrypt(JSON.stringify({ remoteToken: input.remoteToken, syncToken: input.syncToken })), input.expiresAt, input.id);
+    `).run(encrypt(JSON.stringify({
+      remoteToken: input.remoteToken,
+      syncToken: input.syncToken,
+      cpfStatus: input.cpfStatus,
+      cpfExpiresAt: input.cpfExpiresAt,
+      cpfSecondsRemaining: input.cpfSecondsRemaining
+    })), input.expiresAt, input.id);
     if (!result.changes) throw new Error('DESKTOP_PROVISION_NOT_FOUND');
     const now = new Date().toISOString();
     db.prepare(`INSERT INTO desktop_sync_history(provision_id,operation_id,occurred_at,result,attempts,error_code)

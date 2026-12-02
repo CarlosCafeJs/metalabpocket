@@ -8,6 +8,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useStudentState } from '@/hooks/useStudentState';
 import DesktopSyncCoordinator from '@/components/DesktopSyncCoordinator';
 import { StudentProfileMenu } from '@/components/StudentProfileMenu';
+import { CpfPendingNotice } from '@/components/CpfPendingNotice';
 
 type AppShellProps = {
   children: ReactNode;
@@ -31,6 +32,12 @@ const navigation = [
   { href: '/forum', label: 'Fórum', short: 'FO' }
 ];
 
+function cpfRegularizationHref(origin: string | null) {
+  if (!origin) return '/regularizar-cpf';
+  try { return new URL('/regularizar-cpf', origin).toString(); }
+  catch { return '/regularizar-cpf'; }
+}
+
 export function AppShell({ children, eyebrow, title, description, actions, socialMode = false, gameFlowsMode = false }: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
@@ -43,9 +50,58 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
     setDesktop(window.metaLabDesktop?.enabled === true);
     if (pathname === '/sincronizacao' && window.metaLabDesktop?.enabled !== true) router.replace('/dashboard');
     if (!session.loading && session.authenticated === false) router.replace('/');
+    if (!session.loading && session.authenticated && session.student?.cpfStatus === 'expired' && !window.metaLabDesktop?.enabled && pathname !== '/regularizar-cpf') {
+      router.replace('/regularizar-cpf');
+    }
     if (!session.loading && session.authenticated && window.metaLabDesktop?.enabled && pathname !== '/missoes' && pathname !== '/sincronizacao') router.replace('/missoes');
     if (!session.loading && session.authenticated && session.enrolled === false && pathname !== '/turmas') router.replace('/turmas');
-  }, [router, pathname, session.authenticated, session.enrolled, session.loading]);
+  }, [router, pathname, session.authenticated, session.enrolled, session.loading, session.student?.cpfStatus]);
+
+  useEffect(() => {
+    const student = session.student;
+    if (session.loading || session.authenticated !== true || student?.cpfStatus !== 'pending'
+      || student.cpfSecondsRemaining === null || student.cpfSecondsRemaining === undefined) return;
+    let timer = 0;
+    let cancelled = false;
+    const schedule = (delayMs: number) => {
+      timer = window.setTimeout(() => void checkStatus(), delayMs);
+    };
+    const checkStatus = async () => {
+      try {
+        const desktopSession = window.metaLabDesktop?.enabled === true;
+        const response = await fetch(desktopSession ? '/api/desktop/session' : '/api/session', { cache: 'no-store', credentials: 'same-origin' });
+        if (!response.ok) {
+          if (desktopSession) {
+            router.replace('/regularizar-cpf');
+            return;
+          }
+          if (!cancelled) schedule(5000);
+          return;
+        }
+        const payload = await response.json() as { active?: boolean; student?: { cpfStatus?: string; cpfSecondsRemaining?: number | null } };
+        if (!payload.active) {
+          router.replace('/');
+          return;
+        }
+        if (payload.student?.cpfStatus === 'expired') {
+          router.replace('/regularizar-cpf');
+          return;
+        }
+        if (payload.student?.cpfStatus === 'pending' && typeof payload.student.cpfSecondsRemaining === 'number') {
+          schedule(Math.max(1000, (payload.student.cpfSecondsRemaining + 1) * 1000));
+          return;
+        }
+        void session.refresh();
+      } catch {
+        if (!cancelled) schedule(5000);
+      }
+    };
+    schedule(Math.max(1000, (student.cpfSecondsRemaining + 1) * 1000));
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [router, session.authenticated, session.loading, session.refresh, session.student?.cpfStatus, session.student?.cpfSecondsRemaining]);
 
   async function leave() {
     await fetch(desktop ? '/api/desktop/session' : '/api/session', { method: 'DELETE', credentials: 'same-origin' }).catch(() => undefined);
@@ -122,6 +178,12 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
               {actions && <div className="page-actions">{actions}</div>}
             </header>
           )}
+          {!blockedByClass && <CpfPendingNotice
+            status={session.student?.cpfStatus}
+            expiresAt={session.student?.cpfExpiresAt}
+            secondsRemaining={session.student?.cpfSecondsRemaining}
+            href={desktop ? cpfRegularizationHref(session.desktopBackendOrigin) : '/regularizar-cpf'}
+          />}
           {!blockedByClass && session.error && <div className="inline-notice" role="status">Sua sessão será sincronizada quando a conexão voltar. Você ainda pode consultar o conteúdo local.</div>}
           {!blockedByClass && children}
         </main>

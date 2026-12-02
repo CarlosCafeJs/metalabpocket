@@ -9,7 +9,22 @@ export async function GET(request: NextRequest) {
   if (process.env.METALAB_DESKTOP_MODE !== '1') return NextResponse.json({ active: false }, { status: 404, headers: noStore });
   const session = readDesktopSession(request);
   if (!session) return NextResponse.json({ active: false }, { status: 401, headers: noStore });
-  return NextResponse.json({ active: true, enrolled: true, student: { id: session.provision.studentId, displayName: session.provision.studentName }, backendOrigin: session.provision.backendUrl, expiresAt: session.provision.expiresAt }, { headers: noStore });
+  const cpfSecondsRemaining = session.provision.cpfStatus === 'pending' && session.provision.cpfExpiresAt
+    ? Math.max(0, Math.ceil((Date.parse(session.provision.cpfExpiresAt) - Date.now()) / 1000))
+    : session.provision.cpfSecondsRemaining;
+  return NextResponse.json({
+    active: true,
+    enrolled: true,
+    student: {
+      id: session.provision.studentId,
+      displayName: session.provision.studentName,
+      cpfStatus: session.provision.cpfStatus,
+      cpfExpiresAt: session.provision.cpfExpiresAt,
+      cpfSecondsRemaining
+    },
+    backendOrigin: session.provision.backendUrl,
+    expiresAt: session.provision.expiresAt
+  }, { headers: noStore });
 }
 
 export async function DELETE(request: NextRequest) {

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { isValidCpf, normalizeCpf } from '@/domain/cpf-policy.mjs';
 
 const isoBirthDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value => {
   const [year, month, day] = value.split('-').map(Number);
@@ -15,21 +16,34 @@ export const studentSchema = z.object({
   website: z.string().max(0).optional().default('')
 }).strict();
 
-const normalizeCpfInput = (value: string) => value.replace(/\D/gu, '');
-const validCpf = (cpf: string) => {
-  if (!/^\d{11}$/u.test(cpf) || /^([0-9])\1{10}$/u.test(cpf)) return false;
-  const digit = (length: number) => {
-    const sum = cpf.slice(0, length).split('').reduce((total, value, index) => total + Number(value) * (length + 1 - index), 0);
-    const remainder = (sum * 10) % 11;
-    return remainder === 10 ? 0 : remainder;
-  };
-  return digit(9) === Number(cpf[9]) && digit(10) === Number(cpf[10]);
+const studentRegistrationFields = {
+  cpf: z.string().trim().max(14).optional().default('').transform(normalizeCpf),
+  cpfPending: z.boolean().optional().default(false),
+  password: z.string().min(12).max(256)
 };
 
-export const studentRegistrationSchema = studentSchema.extend({
-  cpf: z.string().trim().min(11).max(14).transform(normalizeCpfInput).refine(validCpf, 'CPF inválido'),
-  password: z.string().min(12).max(256)
-}).strict();
+const studentRegistrationBase = studentSchema.extend(studentRegistrationFields).strict();
+
+function requireCpfOrExplicitPending(data: { cpf: string; cpfPending: boolean }, context: z.RefinementCtx) {
+  if (data.cpfPending && data.cpf) {
+    context.addIssue({ code: 'custom', path: ['cpf'], message: 'Remova o CPF para manter a pendência.' });
+    return;
+  }
+  if (!data.cpfPending && !isValidCpf(data.cpf)) {
+    context.addIssue({ code: 'custom', path: ['cpf'], message: 'Informe um CPF válido ou marque a opção de pendência.' });
+  }
+}
+
+export const studentRegistrationSchema = studentRegistrationBase.superRefine(requireCpfOrExplicitPending);
+
+export const desktopStudentRegistrationSchema = studentRegistrationBase.extend({
+  action: z.literal('register'),
+  backendUrl: z.string().max(300).optional()
+}).strict().superRefine(requireCpfOrExplicitPending);
+
+export const studentCpfSchema = z.string().trim().min(11).max(14)
+  .transform(normalizeCpf)
+  .refine(isValidCpf, 'CPF inválido');
 
 export const studentLoginSchema = z.object({
   identifier: z.string().trim().min(1).max(254),
