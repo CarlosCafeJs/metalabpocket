@@ -76,6 +76,9 @@ export default function TeacherPanel() {
   const [emailQuery, setEmailQuery] = useState('');
   const [showArchivedStudents, setShowArchivedStudents] = useState(false);
   const [studentActionBusy, setStudentActionBusy] = useState(false);
+  const [passwordResetBusy, setPasswordResetBusy] = useState(false);
+  const [passwordResetMessage, setPasswordResetMessage] = useState('');
+  const [temporaryCredential, setTemporaryCredential] = useState<{ studentId: string; credential: string; expiresAt: string } | null>(null);
   const [teacherClasses,setTeacherClasses]=useState<TeacherClass[]>([]);
   const [instalabPosts,setInstalabPosts]=useState<InstalabPost[]>([]);
   const [instalabLoaded,setInstalabLoaded]=useState(false);
@@ -189,6 +192,11 @@ export default function TeacherPanel() {
       .finally(() => { if (active) setDetailBusy(false); });
     return () => { active = false; };
   }, [authenticated, selectedId, view]);
+
+  useEffect(() => {
+    setTemporaryCredential(null);
+    setPasswordResetMessage('');
+  }, [selectedId]);
 
   useEffect(()=>{if(!historyDate){const today=localToday();setHistoryDate(today);setHistoryFrom(today);setHistoryTo(today);}},[historyDate]);
   useEffect(()=>{if(!historyPrintOnly)return;const finish=()=>setHistoryPrintOnly(false);window.addEventListener('afterprint',finish);return()=>window.removeEventListener('afterprint',finish);},[historyPrintOnly]);
@@ -307,6 +315,28 @@ export default function TeacherPanel() {
       setMessage(error instanceof Error ? error.message : 'Não foi possível remover o aluno.');
     } finally {
       setStudentActionBusy(false);
+    }
+  }
+
+  async function issueTemporaryStudentPassword() {
+    const student = detail?.student;
+    if (!student || passwordResetBusy) return;
+    if (!window.confirm(`Confirme a identidade de ${student.fullName} (${student.email}) antes de gerar a credencial temporária de redefinição de senha.`)) return;
+    setPasswordResetBusy(true);
+    setPasswordResetMessage('');
+    setTemporaryCredential(null);
+    try {
+      const response = await fetch(`/api/teacher/students/${student.id}/password-reset`, {
+        method: 'POST', credentials: 'same-origin', cache: 'no-store'
+      });
+      const payload = await response.json().catch(() => ({})) as { credential?: string; expiresAt?: string; error?: string };
+      if (!response.ok || !payload.credential || !payload.expiresAt) throw new Error(payload.error || 'Não foi possível gerar a credencial temporária.');
+      setTemporaryCredential({ studentId: student.id, credential: payload.credential, expiresAt: payload.expiresAt });
+      setPasswordResetMessage('Entregue a credencial ao aluno. Ela só permite definir uma nova senha e será exibida nesta tela uma única vez.');
+    } catch (error) {
+      setPasswordResetMessage(error instanceof Error ? error.message : 'Não foi possível gerar a credencial temporária.');
+    } finally {
+      setPasswordResetBusy(false);
     }
   }
 
@@ -530,7 +560,7 @@ export default function TeacherPanel() {
           {showArchivedStudents ? archivedStudents.length ? <div className="teacher-roster-list">{archivedStudents.filter(item => !query.trim() || item.fullName.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR')) || item.email.toLocaleLowerCase('pt-BR').includes(query.trim().toLocaleLowerCase('pt-BR'))).map(student => <article key={student.id} className="teacher-student-row teacher-archived-row"><span className="teacher-avatar">{student.fullName.charAt(0).toUpperCase()}</span><span className="teacher-student-copy"><strong>{student.fullName}</strong><small>{student.email}</small><small>Removido · progresso preservado</small></span><button type="button" className="teacher-restore-student" disabled={studentActionBusy} onClick={() => void restoreStudent(student)}>Restaurar</button></article>)}</div> : <p className="teacher-empty-roster">Nenhum aluno removido.</p> : filtered.length ? <div className="teacher-roster-list">{filtered.map(student => <button key={student.id} className={`teacher-student-row ${selectedId === student.id ? 'is-selected' : ''}`} onClick={() => { setSelectedId(student.id); setMessage(''); }}><span className="teacher-avatar">{student.fullName.charAt(0).toUpperCase()}</span><span className="teacher-student-copy"><strong>{student.fullName}</strong><small>{student.email}</small><small>Nascimento: {formatDate(`${student.birthDate}T12:00:00`)}</small><span className="teacher-mini-progress"><i style={{ width: `${Math.round(student.completedMissions / Math.max(1, student.totalMissions) * 100)}%` }} /></span></span><span className="teacher-student-count">{student.completedMissions}/{student.totalMissions}</span></button>)}</div> : <p className="teacher-empty-roster">{students.length ? 'Nenhum resultado para essa busca.' : 'Ainda não há alunos cadastrados.'}</p>}
         </aside>
         <section className="teacher-detail">{detailBusy ? <div className="teacher-empty-detail">Carregando dados do aluno…</div> : detail ? <>
-          <header className="teacher-detail-head"><div><span className="section-tag">ALUNO · DESDE {formatDate(detail.student.createdAt).toUpperCase()}</span><h2>{detail.student.fullName}</h2><p>{detail.business?.name || 'Projeto de negócio em construção'}{detail.business?.segment ? ` · ${detail.business.segment}` : ''}</p><div className="teacher-student-meta"><span>E-mail: {detail.student.email}</span><span>Nascimento: {formatDate(`${detail.student.birthDate}T12:00:00`)}</span></div></div><div className="teacher-score"><strong>{detail.progress.completedMissions}<small>/{detail.progress.totalMissions}</small></strong><span>missões concluídas</span><button className="button button-primary print-hidden" type="button" disabled={printBusy} onClick={() => void printStudentReport()}>{printBusy ? 'Preparando imagens…' : 'Salvar relatório em PDF'}</button><button className="teacher-remove-student print-hidden" type="button" disabled={studentActionBusy} onClick={() => void archiveSelectedStudent()}>{studentActionBusy ? 'Salvando…' : 'Remover aluno'}</button></div></header>
+          <header className="teacher-detail-head"><div><span className="section-tag">ALUNO · DESDE {formatDate(detail.student.createdAt).toUpperCase()}</span><h2>{detail.student.fullName}</h2><p>{detail.business?.name || 'Projeto de negócio em construção'}{detail.business?.segment ? ` · ${detail.business.segment}` : ''}</p><div className="teacher-student-meta"><span>E-mail: {detail.student.email}</span><span>Nascimento: {formatDate(`${detail.student.birthDate}T12:00:00`)}</span></div></div><div className="teacher-score"><strong>{detail.progress.completedMissions}<small>/{detail.progress.totalMissions}</small></strong><span>missões concluídas</span><button className="button button-primary print-hidden" type="button" disabled={printBusy} onClick={() => void printStudentReport()}>{printBusy ? 'Preparando imagens…' : 'Salvar relatório em PDF'}</button><button className="button button-secondary print-hidden" type="button" disabled={passwordResetBusy} onClick={() => void issueTemporaryStudentPassword()}>{passwordResetBusy ? 'Gerando…' : 'Redefinir senha'}</button>{temporaryCredential?.studentId === detail.student.id && <div className="teacher-temporary-password print-hidden" role="status"><strong>SENHA TEMPORÁRIA GERADA</strong><code>{temporaryCredential.credential}</code><small>Entregue ao aluno. Válida por cinco minutos, até {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' }).format(new Date(temporaryCredential.expiresAt))}. Permite somente definir uma nova senha.</small><div className="teacher-temporary-password-actions"><button type="button" onClick={() => void navigator.clipboard?.writeText(temporaryCredential.credential).then(() => setPasswordResetMessage('Credencial copiada para a área de transferência.')).catch(() => setPasswordResetMessage('Não foi possível copiar; selecione o código para copiá-lo.'))}>Copiar</button><button type="button" onClick={() => { setTemporaryCredential(null); setPasswordResetMessage('Credencial ocultada. Ela não poderá ser exibida novamente nesta tela.'); }}>Ocultar</button></div></div>}{passwordResetMessage && <p className="teacher-password-reset-message print-hidden" role="status">{passwordResetMessage}</p>}<button className="teacher-remove-student print-hidden" type="button" disabled={studentActionBusy} onClick={() => void archiveSelectedStudent()}>{studentActionBusy ? 'Salvando…' : 'Remover aluno'}</button></div></header>
           <section className="teacher-class-assignment print-hidden"><div><span className="teacher-kicker">VÍNCULO DE TURMA</span><strong>{students.find(student=>student.id===selectedId)?.className||'Aluno sem turma'}</strong><small>Esta associação é salva no banco e aparece na lista de alunos.</small></div><label>Adicionar ou mover para turma<select value={students.find(student=>student.id===selectedId)?.classId||''} disabled={classBusy} onChange={event=>void saveClass('assign',{studentId:selectedId,classId:event.target.value||null})}><option value="">Sem turma</option>{teacherClasses.map(item=><option value={item.id} key={item.id}>{item.name} · {item.studentCount}</option>)}</select></label><form onSubmit={event=>{event.preventDefault();void saveClass('create',{name:newClassName});}}><label>Criar turma e vincular<input value={newClassName} onChange={event=>setNewClassName(event.target.value)} minLength={2} maxLength={120} placeholder="Ex.: Turma XSDASX" required /></label><button className="button button-secondary" disabled={classBusy}>{classBusy?'Salvando…':'Criar e vincular'}</button></form></section>
           <div className="teacher-progress-track"><i style={{ width: `${Math.round(detail.progress.completedMissions / Math.max(1, detail.progress.totalMissions) * 100)}%` }} /></div>
           <section className="teacher-history-printable teacher-subsection" aria-labelledby="student-activity-history-title">

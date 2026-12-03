@@ -50,6 +50,22 @@ export const studentLoginSchema = z.object({
   password: z.string().min(1).max(256)
 }).strict();
 
+export const studentPasswordResetSchema = z.object({
+  credential: z.string().regex(/^[A-Za-z0-9_-]{43}$/u),
+  password: z.string().min(12).max(256),
+  passwordConfirm: z.string().min(12).max(256)
+}).strict().refine(value => value.password === value.passwordConfirm, {
+  path: ['passwordConfirm'], message: 'As senhas não conferem.'
+});
+
+export const studentPasswordChangeSchema = z.object({
+  currentPassword: z.string().min(1).max(256),
+  password: z.string().min(12).max(256),
+  passwordConfirm: z.string().min(12).max(256)
+}).strict().refine(value => value.password === value.passwordConfirm, {
+  path: ['passwordConfirm'], message: 'As senhas não conferem.'
+});
+
 export const businessSchema = z.object({
   name: cleanText(100),
   segment: cleanText(80),

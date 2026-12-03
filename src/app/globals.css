@@ -516,6 +516,25 @@
 .student-form .student-enrollment-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:16px 0 20px;padding:10px 12px;border:2px solid #151515;background:#d4ff3f;box-shadow:4px 4px 0 #151515;color:#151515;font-size:12px;font-weight:950;text-align:center;text-decoration:none}
 .student-form .student-enrollment-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #151515}
 .student-form .student-enrollment-cta:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
+.student-forgot-password{justify-self:start;margin-top:-5px;color:#402180;font-size:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.password-management-form{width:min(100%,650px);max-height:calc(100vh - 40px);overflow:auto}
+.password-option-form{display:grid;gap:10px;margin-top:20px;padding:16px;border:2px solid #151515;background:#f7f4ec}
+.password-option-form h3{margin:0;font-size:17px;font-weight:950}
+.password-option-form p{margin:0;color:var(--muted);font-size:12px;line-height:1.55}
+.password-option-form label{margin:2px 0 -6px;font-size:12px;font-weight:850}
+.password-option-form input{width:100%;min-height:44px;padding:10px 12px;border:2px solid #151515;border-radius:2px;background:#fff;color:#151515}
+.password-option-form .button{justify-self:start}
+.password-management-form .form-intro{margin-bottom:8px}
+.password-management-form>.password-option-form:first-of-type{margin-top:12px}
+.password-action-link{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.password-success{color:#205900!important;font-weight:850}
+.teacher-temporary-password{display:grid;gap:8px;width:min(100%,290px);margin-top:12px;padding:12px;border:2px solid #151515;background:#e8ddff;color:#151515;text-align:left}
+.teacher-temporary-password strong{font-size:11px;letter-spacing:.04em}
+.teacher-temporary-password code{display:block;padding:9px;border:1px solid #151515;background:#fff;font-size:12px;overflow-wrap:anywhere;user-select:all}
+.teacher-temporary-password small{font-size:10px;line-height:1.45}
+.teacher-temporary-password-actions{display:flex;gap:7px}
+.teacher-temporary-password-actions button{min-height:32px;padding:5px 8px;border:1px solid #151515;background:#fff;font-size:10px;font-weight:850;cursor:pointer}
+.teacher-password-reset-message{margin:8px 0 0;color:#7d2e24;font-size:11px;line-height:1.4}
 .cpf-pending-notice{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 18px;padding:12px 15px;border:2px solid #151515;background:#ffd84d;box-shadow:4px 4px 0 #151515;color:#151515}
 .cpf-pending-notice>span{display:grid;place-items:center;width:27px;height:27px;border:2px solid #151515;border-radius:50%;background:#fff;font-weight:950}
 .cpf-pending-notice p{display:grid;gap:3px;margin:0;font-size:12px;line-height:1.4}

@@ -269,6 +269,7 @@ export function StudentEntry({ initialMode = 'register' }: { initialMode?: 'choi
 
       <label htmlFor="student-password">Senha</label>
       <input id="student-password" name="password" type="password" autoComplete={mode === 'register' ? 'new-password' : 'current-password'} minLength={mode === 'register' ? 12 : 1} maxLength={256} required placeholder={mode === 'register' ? 'Mínimo de 12 caracteres' : 'Sua senha'} />
+      {mode === 'login' && <Link className="student-forgot-password" href="/recuperar-senha">Esqueceu sua senha?</Link>}
       {mode === 'register' && <>
         <label htmlFor="student-password-confirm">Repita a senha</label>
         <input id="student-password-confirm" name="passwordConfirm" type="password" autoComplete="new-password" minLength={12} maxLength={256} required placeholder="Digite a senha novamente" />

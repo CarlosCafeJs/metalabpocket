@@ -50,6 +50,7 @@ export function StudentProfileMenu({ student }: { student: StudentSummary | null
     {open && <nav className="student-profile-dropdown" aria-label="Menu do perfil" role="menu">
       <Link href="/dashboard" role="menuitem" aria-current={pathname === '/dashboard' ? 'page' : undefined} onClick={() => setOpen(false)}>Painel</Link>
       <Link href="/meu-perfil" role="menuitem" aria-current={pathname === '/meu-perfil' ? 'page' : undefined} onClick={() => setOpen(false)}>Configurações do perfil</Link>
+      <Link href="/seguranca-senha" role="menuitem" aria-current={pathname === '/seguranca-senha' ? 'page' : undefined} onClick={() => setOpen(false)}>Segurança e senha</Link>
     </nav>}
   </div>;
 }
