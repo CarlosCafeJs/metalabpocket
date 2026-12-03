@@ -92,14 +92,15 @@ input, textarea, select { accent-color: var(--accent); }
   mask-image: linear-gradient(transparent, #000 40%);
 }
 .entry-logo {
-  width: min(340px, 70vw);
-  height: 82px;
-  padding: 8px 14px;
-  border: 3px solid var(--ink);
-  border-radius: 11px;
-  background: var(--cream);
+  width: min(500px, 100%);
+  height: auto;
+  max-height: 170px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
   object-fit: contain;
-  filter: drop-shadow(3px 3px 0 #1b1933) drop-shadow(0 0 10px #f6d66a44);
+  filter: drop-shadow(3px 3px 0 #1b1933) drop-shadow(0 0 12px #f6d66a44);
 }
 .entry-overline, .entry-story h1 em { color: var(--bright); }
 .entry-story-content > p { color: #f0edff; }
@@ -261,6 +262,7 @@ input, textarea, select { accent-color: var(--accent); }
 
 /* Teacher space returns to its familiar side menu */
 .teacher-app { display: grid; grid-template-columns: 252px minmax(0, 1fr); min-height: 100vh; background: transparent; }
+.teacher-login-card > img { width: min(100%, 360px) !important; height: auto !important; max-height: 130px; padding: 0; border: 0; border-radius: 0; background: transparent; object-fit: contain !important; }
 .teacher-sidebar {
   position: sticky;
   top: 0;
@@ -347,7 +349,7 @@ input, textarea, select { accent-color: var(--accent); }
 }
 
 @media (max-width: 560px) {
-  .entry-logo { width: min(280px, 70vw); height: 67px; margin-bottom: 22px; }
+  .entry-logo { width: min(350px, 90vw); height: auto; max-height: 120px; margin-bottom: 22px; }
   .entry-story { border-right: 0; border-bottom: 3px solid var(--ink); }
   .entry-story h1 { font-size: 40px; }
   .student-form, .entry-returning { border-radius: 9px; box-shadow: 4px 4px 0 var(--ink); }
