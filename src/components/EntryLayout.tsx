@@ -6,7 +6,7 @@ export default function EntryLayout({ children, home = false }: { children: Reac
     <main className={`entry-page${home ? ' entry-home-page' : ''}`}>
       <section className="entry-story" aria-labelledby="entry-title">
         <div className="entry-story-content">
-          <Image className="entry-logo" src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" width={260} height={146} priority />
+          <Image className="entry-logo" src="/branding/cafeflow-logo-neon.png" alt="CaféFlow Lab" width={260} height={146} priority />
           <span className="entry-overline">NEOPOP ARCADE · A NEW WAY TO LEARN</span>
           <h1 id="entry-title">Aprendizagem que transforma ideias em <em>projetos.</em></h1>
           <p>Participe da sua turma, desenvolva atividades, compartilhe ideias no InstaLab e acompanhe sua evolução em um ambiente educacional protegido.</p>

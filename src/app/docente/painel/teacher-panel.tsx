@@ -530,7 +530,7 @@ export default function TeacherPanel() {
   if (!authenticated) return (
     <main className="teacher-page teacher-login-page">
       <div className="teacher-login-card">
-        <img src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" />
+        <img src="/branding/cafeflow-logo-neon.png" alt="CaféFlow Lab" />
         <span className="section-tag">ÁREA RESTRITA · PROFESSOR</span>
         <h1>Acompanhar a turma.</h1>
         <p>Entre com as credenciais institucionais para consultar o progresso e as atividades dos alunos.</p>
@@ -562,7 +562,7 @@ export default function TeacherPanel() {
   return (
     <main className={`teacher-page teacher-app${historyPrintOnly?' is-printing-history':''}`}>
       <aside className="teacher-sidebar" aria-label="Menu do professor">
-        <a href="/docente/painel" className="teacher-brand"><img src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" /><span>LAB <i>· PROFESSOR</i></span></a>
+        <a href="/docente/painel" className="teacher-brand"><img src="/branding/cafeflow-logo-neon.png" alt="CaféFlow Lab" /><span>LAB <i>· PROFESSOR</i></span></a>
         <nav className="teacher-side-nav">{(accountRole === 'teacher' ? [['central','⌂','Painel'],['students','AL','Alunos'],['emails','@','E-mails cadastrados'],['classes','TU','Turmas'],['businesses','PF','Perfil dos Alunos'],['instalab','IF','InstaFlow'],['classroom','MI','Missão da Turma']] : [['central','⌂','Painel'],['students','AL','Alunos'],['emails','@','E-mails cadastrados'],['classes','TU','Turmas'],['businesses','PF','Perfil dos Alunos'],['instalab','IF','InstaFlow'],['campaigns','AD','Anúncios InstaFlow'],['classroom','MI','Missão da Turma']]) .map(([id,icon,label])=><button type="button" key={id} className={view===id?'is-active':''} onClick={()=>{setView(id as TeacherView);setMessage('');}}><i aria-hidden="true">{icon}</i><span>{label}</span></button>)}<a href="/docente/perfis"><i aria-hidden="true">PF</i><span>Solicitações de perfil</span></a><a href="/docente/cafecoins"><i aria-hidden="true">CC</i><span>CaféCoins GameFlows</span></a>{accountRole !== 'teacher' && <a href="/docente/apresentacoes"><i aria-hidden="true">AP</i><span>Apresentações</span></a>}{accountRole === 'admin' && <a href="/docente/aprovacoes"><i aria-hidden="true">TR</i><span>Professores e responsáveis</span></a>}</nav>
         <div className="teacher-sidebar-note"><span>✦</span><div><strong>Ambiente protegido</strong><small>Acompanhamento da turma</small></div></div>
         <button className="teacher-logout" onClick={() => void logout()}>Encerrar acesso</button>

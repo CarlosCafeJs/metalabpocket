@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   },
   applicationName: 'CaféFlow Lab',
   description: 'Ambiente educacional protegido para aprender fazendo, com atividades, simuladores e colaboração por turma.',
-  icons: { icon: '/branding/cafeflow-logo.png' }
+  icons: { icon: '/branding/cafeflow-logo-neon.png' }
 };
 
 export const viewport = {

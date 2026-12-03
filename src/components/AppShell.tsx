@@ -121,7 +121,7 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
       <a className="skip-link" href="#main-content">Pular para o conteúdo</a>
       {!needsClass && !socialMode && !gameFlowsMode && <aside className="app-sidebar" aria-label="Navegação principal">
         <Link className="shell-brand" href={desktop ? '/missoes' : '/dashboard'} aria-label="CaféFlow Lab — Painel">
-          <Image src="/branding/cafeflow-logo.png" alt="CaféFlow Software Lab" width={190} height={107} priority />
+          <Image src="/branding/cafeflow-logo-neon.png" alt="CaféFlow Lab" width={190} height={107} priority />
           <span>LAB</span>
         </Link>
         <nav className="shell-nav">
