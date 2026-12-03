@@ -1,10 +1,22 @@
 import 'server-only';
 import { createHash, createHmac, randomBytes, randomUUID } from 'node:crypto';
-import { transaction } from '@/server/db';
+import { getPool, transaction } from '@/server/db';
 import { hashStudentPassword, verifyStudentPassword } from '@/server/student-credentials';
 import { hashSessionToken, isSessionToken } from '@/server/session';
 
 const credentialDigest = (value: string) => createHash('sha256').update(value, 'utf8').digest('hex');
+
+export async function temporaryStudentCredentialStatus(studentId: string, value: string): Promise<'active' | 'expired' | null> {
+  if (!/^[A-Za-z0-9_-]{43}$/u.test(value)) return null;
+  const result = await getPool().query<{ usable: boolean }>(`
+    SELECT consumed_at IS NULL AND revoked_at IS NULL AND expires_at > clock_timestamp() AS usable
+    FROM metalab_student_password_reset_credentials
+    WHERE student_id=$1 AND token_digest=$2
+    LIMIT 1
+  `, [studentId, credentialDigest(value)]);
+  const row = result.rows[0];
+  return row ? (row.usable ? 'active' : 'expired') : null;
+}
 
 function rateLimitPepper() {
   return process.env.EDUCAFE_STUDENT_CPF_PEPPER

@@ -45,3 +45,14 @@ test('authenticated password changes verify the current password and end existin
   assert.match(validation, /value\.password === value\.passwordConfirm/u);
   assert.match(route, /clearSessionCookie\(response\)/u);
 });
+
+test('login explains that a temporary credential must be used through recovery', async () => {
+  const login = await source('../src/app/api/session/route.ts');
+  const entry = await source('../src/components/StudentEntry.tsx');
+  const repository = await source('../src/server/repository.ts');
+  assert.match(entry, /Recebeu um código do professor\? Defina sua senha aqui/u);
+  assert.match(entry, /O código temporário não entra no campo Senha/u);
+  assert.match(repository, /temporaryStudentCredentialStatus\(row\.id, password\)/u);
+  assert.match(login, /STUDENT_TEMPORARY_CREDENTIAL_NOT_LOGIN/u);
+  assert.match(login, /STUDENT_TEMPORARY_CREDENTIAL_EXPIRED/u);
+});

@@ -66,6 +66,8 @@ export async function POST(request: NextRequest) {
     return response;
   } catch (error) {
     if (error instanceof Response) return new Response(error.body, { status: error.status, headers: { ...Object.fromEntries(error.headers), ...noStoreHeaders } });
+    if (error instanceof Error && error.message === 'STUDENT_TEMPORARY_CREDENTIAL_NOT_LOGIN') return json({ error: 'A credencial temporária não é uma senha de login. Use “Esqueceu sua senha?” para definir sua senha pessoal.' }, 401);
+    if (error instanceof Error && error.message === 'STUDENT_TEMPORARY_CREDENTIAL_EXPIRED') return json({ error: 'Essa credencial temporária expirou ou já foi usada. Peça uma nova ao professor e use-a em “Esqueceu sua senha?”.' }, 401);
     if (error instanceof Error && error.message === 'STUDENT_AUTH_INVALID') return json({ error: 'CPF ou e-mail e senha não conferem.' }, 401);
     if (error instanceof Error && error.message === 'STUDENT_CPF_PEPPER_NOT_CONFIGURED') {
       console.error('session.login failed (STUDENT_CPF_PEPPER_NOT_CONFIGURED)');

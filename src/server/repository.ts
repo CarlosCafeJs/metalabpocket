@@ -4,6 +4,7 @@ import { rewardForEligibleInteraction, rewardForValidPost } from '@/domain/insta
 import { getPool, transaction } from '@/server/db';
 import { createSessionMaterial, hashSessionToken, isSessionToken } from '@/server/session';
 import { hashStudentCpf, verifyStudentPassword } from '@/server/student-credentials';
+import { temporaryStudentCredentialStatus } from '@/server/student-passwords';
 
 export type StudentSummary = {
   id: string;
@@ -581,7 +582,12 @@ export async function authenticateStudentWithPassword(identifier: string, passwo
     await verifyStudentPassword(password, 'scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA');
     throw new Error('STUDENT_AUTH_INVALID');
   }
-  if (!await verifyStudentPassword(password, row.password_hash)) throw new Error('STUDENT_AUTH_INVALID');
+  if (!await verifyStudentPassword(password, row.password_hash)) {
+    const temporaryCredential = await temporaryStudentCredentialStatus(row.id, password);
+    if (temporaryCredential === 'active') throw new Error('STUDENT_TEMPORARY_CREDENTIAL_NOT_LOGIN');
+    if (temporaryCredential === 'expired') throw new Error('STUDENT_TEMPORARY_CREDENTIAL_EXPIRED');
+    throw new Error('STUDENT_AUTH_INVALID');
+  }
 
   const session = createSessionMaterial();
   await getPool().query(`

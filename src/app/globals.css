@@ -516,7 +516,9 @@
 .student-form .student-enrollment-cta{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;margin:16px 0 20px;padding:10px 12px;border:2px solid #151515;background:#d4ff3f;box-shadow:4px 4px 0 #151515;color:#151515;font-size:12px;font-weight:950;text-align:center;text-decoration:none}
 .student-form .student-enrollment-cta:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 #151515}
 .student-form .student-enrollment-cta:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
-.student-forgot-password{justify-self:start;margin-top:-5px;color:#402180;font-size:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.student-forgot-password-block{display:grid;justify-items:start;gap:4px;margin-top:-5px}
+.student-forgot-password{color:#402180;font-size:12px;font-weight:900;text-decoration:underline;text-underline-offset:3px}
+.student-forgot-password-block small{color:var(--muted);font-size:10px;line-height:1.4}
 .password-management-form{width:min(100%,650px);max-height:calc(100vh - 40px);overflow:auto}
 .password-option-form{display:grid;gap:10px;margin-top:20px;padding:16px;border:2px solid #151515;background:#f7f4ec}
 .password-option-form h3{margin:0;font-size:17px;font-weight:950}
