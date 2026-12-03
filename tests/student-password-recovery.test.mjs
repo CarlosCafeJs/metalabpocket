@@ -15,6 +15,7 @@ test('temporary credential is random, hashed at rest and issued only for owned s
   assert.doesNotMatch(migration, /credential\s+TEXT|password\s+TEXT/iu);
   assert.match(migration, /expires_at = issued_at \+ INTERVAL '5 minutes'/u);
   assert.match(service, /issuance\.issued_at \+ INTERVAL '5 minutes'/u);
+  assert.match(service, /student_count\s*\|\| 0\) >= 5/u);
   assert.match(service, /revoked_at=clock_timestamp\(\)/u);
 });
 
@@ -55,4 +56,16 @@ test('login explains that a temporary credential must be used through recovery',
   assert.match(repository, /temporaryStudentCredentialStatus\(row\.id, password\)/u);
   assert.match(login, /STUDENT_TEMPORARY_CREDENTIAL_NOT_LOGIN/u);
   assert.match(login, /STUDENT_TEMPORARY_CREDENTIAL_EXPIRED/u);
+});
+
+test('teacher password reset allows five issuances per student and uses a custom modal', async () => {
+  const service = await source('../src/server/student-passwords.ts');
+  const panel = await source('../src/app/docente/painel/teacher-panel.tsx');
+  const start = panel.indexOf('async function issueTemporaryStudentPassword()');
+  const end = panel.indexOf('function openStudentPasswordResetDialog()', start);
+  assert.match(service, /student_count\s*\|\| 0\) >= 5/u);
+  assert.ok(start >= 0 && end > start);
+  assert.doesNotMatch(panel.slice(start, end), /window\.confirm/u);
+  assert.match(panel, /role="dialog"[\s\S]*?aria-modal="true"/u);
+  assert.match(panel, /São permitidas até cinco emissões por aluno a cada hora/u);
 });

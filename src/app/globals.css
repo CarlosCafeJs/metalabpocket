@@ -530,13 +530,30 @@
 .password-management-form>.password-option-form:first-of-type{margin-top:12px}
 .password-action-link{display:flex;align-items:center;justify-content:center;text-decoration:none}
 .password-success{color:#205900!important;font-weight:850}
-.teacher-temporary-password{display:grid;gap:8px;width:min(100%,290px);margin-top:12px;padding:12px;border:2px solid #151515;background:#e8ddff;color:#151515;text-align:left}
-.teacher-temporary-password strong{font-size:11px;letter-spacing:.04em}
-.teacher-temporary-password code{display:block;padding:9px;border:1px solid #151515;background:#fff;font-size:12px;overflow-wrap:anywhere;user-select:all}
-.teacher-temporary-password small{font-size:10px;line-height:1.45}
-.teacher-temporary-password-actions{display:flex;gap:7px}
-.teacher-temporary-password-actions button{min-height:32px;padding:5px 8px;border:1px solid #151515;background:#fff;font-size:10px;font-weight:850;cursor:pointer}
-.teacher-password-reset-message{margin:8px 0 0;color:#7d2e24;font-size:11px;line-height:1.4}
+.teacher-password-modal-backdrop{position:fixed;inset:0;z-index:1300;display:grid;place-items:center;padding:20px;background:#211b3190;backdrop-filter:blur(5px);animation:teacher-password-fade-in .16s ease-out}
+.teacher-password-modal{position:relative;width:min(100%,480px);max-height:calc(100dvh - 40px);overflow:auto;padding:clamp(24px,5vw,36px);border:1px solid #e4dced;border-radius:22px;background:var(--surface);box-shadow:0 28px 90px #17102055;color:var(--ink);outline:none;animation:teacher-password-modal-in .2s ease-out}
+.teacher-password-modal-close{position:absolute;top:14px;right:15px;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:#fff;color:var(--muted);font-size:23px;line-height:1;cursor:pointer}
+.teacher-password-modal-close:hover{background:#f2edf8;color:var(--ink)}
+.teacher-password-modal-close:focus-visible,.teacher-password-modal-actions .button:focus-visible{outline:3px solid #a78bfa;outline-offset:3px}
+.teacher-password-modal-icon{display:grid;place-items:center;width:48px;height:48px;margin-bottom:18px;border-radius:15px;background:#e9e1f8;color:#5e3c83;font-size:24px;font-weight:900}
+.teacher-password-modal-kicker{display:block;color:#6f557e;font-size:10px;font-weight:900;letter-spacing:.14em}
+.teacher-password-modal h2{margin:8px 44px 8px 0;font-size:clamp(23px,5vw,29px);line-height:1.15;letter-spacing:-.035em}
+.teacher-password-modal>p{margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.teacher-password-modal-identity{display:grid;gap:4px;margin:18px 0 13px;padding:15px 16px;border:1px solid #e5dced;border-radius:14px;background:linear-gradient(135deg,#fbf9ff,#f4f0fa)}
+.teacher-password-modal-identity small{color:#785c8a;font-size:9px;font-weight:900;letter-spacing:.13em}
+.teacher-password-modal-identity strong{font-size:16px}
+.teacher-password-modal-identity span{color:var(--muted);font-size:12px;overflow-wrap:anywhere}
+.teacher-password-modal-limit{padding:11px 13px;border-left:3px solid #ad94d4;border-radius:0 8px 8px 0;background:#f7f3fb;font-size:11px!important}
+.teacher-password-modal-error{margin:13px 0 0!important;padding:10px 12px;border:1px solid #f0c6bd;border-radius:10px;background:#fff4f0;color:#923c2d!important;font-size:12px!important}
+.teacher-password-modal-credential{margin:17px 0 7px;padding:13px;border:1px solid #ddd1ec;border-radius:12px;background:#f8f4fc}
+.teacher-password-modal-credential code{display:block;padding:13px;border:1px dashed #c2b1d7;border-radius:8px;background:#fff;color:#2c2337;font-size:14px;line-height:1.6;overflow-wrap:anywhere;user-select:all}
+.teacher-password-modal-expiry{display:block;color:var(--muted);font-size:11px}
+.teacher-password-modal-feedback{margin:12px 0 0!important;color:#32663a!important;font-size:11px!important}
+.teacher-password-modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:23px}
+.teacher-password-modal-actions .button{min-height:42px;padding:9px 14px;font-size:11px}
+@keyframes teacher-password-fade-in{from{opacity:0}to{opacity:1}}
+@keyframes teacher-password-modal-in{from{opacity:0;transform:translateY(8px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(max-width:520px){.teacher-password-modal-backdrop{padding:12px}.teacher-password-modal{padding:25px 20px 20px;border-radius:18px}.teacher-password-modal-actions{flex-direction:column-reverse}.teacher-password-modal-actions .button{width:100%}}
 .cpf-pending-notice{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:12px;margin:0 0 18px;padding:12px 15px;border:2px solid #151515;background:#ffd84d;box-shadow:4px 4px 0 #151515;color:#151515}
 .cpf-pending-notice>span{display:grid;place-items:center;width:27px;height:27px;border:2px solid #151515;border-radius:50%;background:#fff;font-weight:950}
 .cpf-pending-notice p{display:grid;gap:3px;margin:0;font-size:12px;line-height:1.4}

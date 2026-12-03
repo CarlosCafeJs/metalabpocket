@@ -34,7 +34,7 @@ export async function POST(request: NextRequest, context: RouteContext) {
       return json({ error: 'Sua sessão docente expirou. Entre novamente.' }, 401);
     }
     if (code === 'STUDENT_PASSWORD_RESET_ISSUE_RATE_LIMITED') {
-      return json({ error: 'Limite de redefinições atingido. Tente novamente mais tarde.' }, 429);
+      return json({ error: 'O limite de emissões foi atingido. Aguarde antes de tentar novamente.' }, 429);
     }
     console.error(`teacher.student.password-reset failed (${code})`);
     return json({ error: 'Não foi possível gerar a credencial temporária agora.' }, 503);

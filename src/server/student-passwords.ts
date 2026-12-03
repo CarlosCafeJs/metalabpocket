@@ -98,7 +98,7 @@ export async function issueStudentTemporaryPassword(studentId: string, teacherId
       WHERE issued_at > clock_timestamp() - INTERVAL '1 hour'
         AND (issued_by_teacher_id=$2 OR (student_id=$1 AND issued_by_teacher_id=$2))
     `, [studentId, teacherId]);
-    if (Number(counts.rows[0]?.teacher_count || 0) >= 60 || Number(counts.rows[0]?.student_count || 0) >= 3) {
+    if (Number(counts.rows[0]?.teacher_count || 0) >= 60 || Number(counts.rows[0]?.student_count || 0) >= 5) {
       throw new Error('STUDENT_PASSWORD_RESET_ISSUE_RATE_LIMITED');
     }
 
