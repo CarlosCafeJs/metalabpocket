@@ -113,6 +113,7 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
 
   const needsClass = !desktop && session.authenticated === true && session.enrolled === false;
   const blockedByClass = needsClass && pathname !== '/turmas';
+  const visibleNavigation = navigation.filter(item => item.href === '/sincronizacao' ? desktop : !desktop || item.href === '/missoes');
 
   return (
     <div className={`app-shell${socialMode ? ' social-shell' : ''}${gameFlowsMode ? ' gameflows-auth-shell gf3-auth-shell' : ''}`}>
@@ -154,14 +155,27 @@ export function AppShell({ children, eyebrow, title, description, actions, socia
             <StudentProfileMenu student={session.student} />
             <button className="gf3-logout-button" type="button" onClick={leave}>Sair</button>
           </> : <>
-            {needsClass ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Lab</strong><span>Entre em uma turma para continuar</span></Link> : <div className="mobile-brand"><strong>CaféFlow Lab</strong><span>Ambiente de aprendizagem</span></div>}
+            {needsClass
+              ? <Link className="mobile-brand" href="/turmas"><strong>CaféFlow Lab</strong><span>Entre em uma turma para continuar</span></Link>
+              : socialMode
+                ? <div className="mobile-brand"><strong>CaféFlow Lab</strong><span>Ambiente de aprendizagem</span></div>
+                : <Link className="shell-topbar-brand" href={desktop ? '/missoes' : '/dashboard'} aria-label="CaféFlow Lab — Painel">
+                    <span className="shell-topbar-logo"><Image src="/branding/cafeflow-logo.png" alt="" width={190} height={107} priority /></span>
+                    <span className="shell-topbar-wordmark"><strong>CaféFlow Lab</strong><small>NEOPOP ARCADE</small></span>
+                  </Link>}
+            {!needsClass && !socialMode && <nav className="shell-desktop-nav" aria-label="Navegação principal">
+              {visibleNavigation.map(item => {
+                const active = hydrated && (pathname === item.href || (item.href === '/missoes' && pathname.startsWith('/missoes/')));
+                return <Link key={item.href} href={item.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>{item.label}</Link>;
+              })}
+            </nav>}
             <StudentProfileMenu student={session.student} />
             <button className="text-button" type="button" onClick={leave}>Encerrar</button>
           </>}
         </header>
 
         {!needsClass && !socialMode && !gameFlowsMode && <nav className="mobile-nav" aria-label="Navegação móvel">
-          {navigation.filter(item => item.href === '/sincronizacao' ? desktop : !desktop || item.href === '/missoes').map(item => {
+          {visibleNavigation.map(item => {
             const active = hydrated && (pathname === item.href || (item.href === '/missoes' && pathname.startsWith('/missoes/')));
             return <Link key={item.href} href={item.href} className={active ? 'active' : ''} aria-current={active ? 'page' : undefined}>{item.label}</Link>;
           })}

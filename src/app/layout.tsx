@@ -6,6 +6,7 @@ import './presentations.css';
 import './class-files.css';
 import './gameflows.css';
 import './gameflows-neobrutalist.css';
+import './neopop.css';
 
 export const metadata: Metadata = {
   title: {
@@ -20,7 +21,7 @@ export const metadata: Metadata = {
 export const viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#0B130D'
+  themeColor: '#4930F4'
 };
 
 export default function RootLayout({ children }: Readonly<{ children: ReactNode }>) {
